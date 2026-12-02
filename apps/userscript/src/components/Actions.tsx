@@ -14,8 +14,8 @@ const Actions: Component<Props> = (props) => {
 
   return (
     <div class="actions">
-      <Show when={filename()}>
-        <Existing filename={filename()!} />
+      <Show when={filename()} keyed>
+        {filename => <Existing filename={filename} />}
       </Show>
       <DownloadButton url={props.url} />
     </div>
