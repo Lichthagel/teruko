@@ -3,7 +3,7 @@
 This package runs the shared Playwright suite against the four web frontends:
 
 - `web-nuxt`
-- `web-solidstart`
+- `web-solid`
 - `web-svelte`
 - `web-tanstack-react`
 

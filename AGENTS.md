@@ -18,7 +18,7 @@ pnpm + Turborepo monorepo. Package manager and runtime versions are pinned in `p
 
 ## Structure
 
-- `apps/` — 5 web frontends, each a different framework: `web-nuxt` (Nuxt), `web-solidstart` (SolidStart), `web-svelte` (SvelteKit), `web-tanstack-react` (TanStack Start/React), `userscript` (Vite + `vite-plugin-monkey`, browser userscript). The first four all consume the shared GraphQL layer.
+- `apps/` — 5 web frontends, each a different framework: `web-nuxt` (Nuxt), `web-solid` (Solid 2), `web-svelte` (SvelteKit), `web-tanstack-react` (TanStack Start/React), `userscript` (Vite + `vite-plugin-monkey`, browser userscript). The first four all consume the shared GraphQL layer.
 - `tests/web-e2e/` — shared Playwright suite for the four `web-*` applications.
 - `packages/` — shared libs: `server-graphql` (Pothos + graphql-yoga schema), `server-db` (Drizzle ORM), `server-env` (env loading), `models`, `services` (bsky/pixiv integrations), `client-graphql`, `client-css`, `tsconfig` (shared base configs).
 

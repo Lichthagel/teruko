@@ -40,7 +40,7 @@ export default antfu({
     ignoresTypeAware: ["**/*.config.js", "**/*.config.cjs", "**/*.config.ts"],
   },
 }, solid({
-  files: ["apps/web-solidstart/**", "apps/userscript/**"],
+  files: ["apps/web-solid/**", "apps/userscript/**"],
 }), react({
   files: ["apps/web-tanstack-react/**"],
   overrides: {

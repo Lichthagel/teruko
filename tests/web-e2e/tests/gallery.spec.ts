@@ -28,4 +28,38 @@ test.describe("gallery", () => {
     await expect(page).toHaveURL(new RegExp(`/${id}$`));
     await expect(page.locator("h1")).toHaveText(`Sample Image ${id}`);
   });
+
+  test("hides stale tag suggestions while searching", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("web-solid-"), "Verifies Solid's async tag lookup");
+
+    let releaseResponse: (() => void) | undefined;
+    const pending = new Promise<void>((resolve) => {
+      releaseResponse = resolve;
+    });
+    await page.route(/\/graphql\?.*operationName=TagSuggestions/, async (route) => {
+      const variables = JSON.parse(new URL(route.request().url()).searchParams.get("variables") ?? "{}");
+      if (variables.query === "por") {
+        await pending;
+      }
+      await route.continue();
+    });
+
+    try {
+      await page.goto("/");
+      const search = page.getByPlaceholder("Search...");
+      const suggestions = page.getByRole("listitem");
+      await search.fill("nat");
+      await expect(suggestions).toHaveText("nature");
+
+      await search.fill("por");
+      await expect(suggestions).toHaveCount(0);
+      await search.press("Enter");
+      await expect(search).toHaveValue("por");
+
+      releaseResponse?.();
+      await expect(suggestions).toHaveText("portrait");
+    } finally {
+      releaseResponse?.();
+    }
+  });
 });
