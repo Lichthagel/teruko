@@ -1,9 +1,8 @@
 import process from "node:process";
+import solid from "@solidjs/vite-plugin";
 import { defineConfig, loadEnv } from "vite";
 import monkey from "vite-plugin-monkey";
-import solid from "vite-plugin-solid";
 
-// https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const terukoBaseUrl = loadEnv(mode, process.cwd(), "").VITE_TERUKO_BASE_URL;
   const connectHost = terukoBaseUrl

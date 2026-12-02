@@ -133,9 +133,9 @@ const apps = [
     port: 3100,
   },
   {
-    args: ["server.mjs"],
+    args: ["server.ts"],
     command: process.execPath,
-    cwd: "apps/web-solidstart",
+    cwd: "apps/web-solid",
     port: 3101,
   },
   {

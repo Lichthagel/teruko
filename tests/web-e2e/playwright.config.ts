@@ -7,7 +7,7 @@ const apps = [
     port: 3100,
   },
   {
-    name: "web-solidstart",
+    name: "web-solid",
     port: 3101,
   },
   {

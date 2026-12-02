@@ -1,0 +1,45 @@
+{
+  "name": "web-solid",
+  "type": "module",
+  "imports": {
+    "#node-server": {
+      "types": "./src/node-server.d.ts",
+      "default": "./dist/server/node.js"
+    }
+  },
+  "engines": {
+    "node": "^22.18.0 || >=23.6.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server.ts",
+    "preview": "vite preview",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lucide/solid": "catalog:",
+    "@solidjs/meta": "catalog:",
+    "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
+    "@urql/core": "catalog:",
+    "client-css": "workspace:*",
+    "client-graphql": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "filesystem-routing": "catalog:",
+    "models": "workspace:*",
+    "server-auth": "workspace:*",
+    "server-db": "workspace:*",
+    "server-env": "workspace:*",
+    "server-graphql": "workspace:*",
+    "sharp": "catalog:",
+    "solid-js": "catalog:",
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
+    "@types/node": "catalog:",
+    "tsconfig": "workspace:*",
+    "vite": "catalog:"
+  }
+}

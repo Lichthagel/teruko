@@ -1,16 +1,22 @@
 import type { Component } from "solid-js";
-import { createEffect, createResource, Match, onCleanup, Switch } from "solid-js";
+import { createEffect, createMemo, Loading, Match, refresh, Switch } from "solid-js";
 import { IMAGE_BY_FILENAME, TERUKO_BASE_URL } from "../constants";
 import { clearToken, getToken } from "../token.js";
 import { GMgraphql } from "../utils.js";
 
+type Lookup = {
+  id?: string;
+  error?: string;
+};
+
 const Existing: Component<{ filename: string }> = (props) => {
-  const [existingId, { refetch }] = createResource(
-    () => props.filename,
-    async (filename) => {
-      const token = getToken();
-      if (!token)
-        return undefined;
+  const result = createMemo<Lookup>(async () => {
+    const filename = props.filename;
+    const token = getToken();
+    if (!token)
+      return {};
+
+    try {
       const { res, response } = await GMgraphql<{ imageByFilename: { id: string } | null }>(
         JSON.stringify({
           query: IMAGE_BY_FILENAME,
@@ -18,49 +24,51 @@ const Existing: Component<{ filename: string }> = (props) => {
         }),
         token,
       );
-
       if (res.status === 401) {
         clearToken();
-        return undefined;
+        return {};
       }
-
-      return response.data?.imageByFilename?.id;
-    },
-  );
-
-  createEffect(() => {
-    if ((!existingId.loading && !existingId()) || existingId.error) {
-      const timeout = setTimeout(refetch, 5000);
-
-      onCleanup(() => {
-        clearTimeout(timeout);
-      });
+      return {
+        id: response.data?.imageByFilename?.id,
+        error: response.errors?.[0]?.message,
+      };
+    } catch (error) {
+      return {
+        error: String(error),
+      };
     }
+  });
+
+  createEffect(result, ({ id, error }) => {
+    if (!id || error) {
+      const retry = setTimeout(refresh, 5000, result);
+      return () => clearTimeout(retry);
+    }
+    return undefined;
   });
 
   return (
     <div>
-      <Switch fallback="missing">
-        <Match when={existingId.error}>
-          Error:
-          {" "}
-          {existingId.error}
-        </Match>
-        <Match when={existingId.loading}>
-          ...
-        </Match>
-        <Match when={existingId()}>
-          <a
-            href={`${TERUKO_BASE_URL}/${existingId()}`}
-            target="_blank"
-            on:click={(e) => {
-              e.stopPropagation();
-            }}
-          >
-            {existingId()}
-          </a>
-        </Match>
-      </Switch>
+      <Loading fallback="...">
+        <Switch fallback="missing">
+          <Match when={result().error}>
+            Error:
+            {" "}
+            {result().error}
+          </Match>
+          <Match when={result().id}>
+            {id => (
+              <a
+                href={`${TERUKO_BASE_URL}/${id()}`}
+                target="_blank"
+                onClick={event => event.stopPropagation()}
+              >
+                {id()}
+              </a>
+            )}
+          </Match>
+        </Switch>
+      </Loading>
     </div>
   );
 };

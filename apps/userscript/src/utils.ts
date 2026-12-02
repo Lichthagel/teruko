@@ -13,22 +13,22 @@ export const applyToAllConstantlyDebounced = (
   delay = 50,
 ) => {
   let timeout: ReturnType<typeof setTimeout> | null = null;
+  const apply = () => selector(container).forEach(callback);
 
   const observer = new MutationObserver(() => {
     if (timeout) {
       clearTimeout(timeout);
     }
 
-    timeout = setTimeout(() => {
-      const elements = selector(container);
-
-      elements.forEach((el) => {
-        callback(el);
-      });
-    }, delay);
+    timeout = setTimeout(apply, delay);
   });
 
-  observer.observe(container, { childList: true, subtree: true });
+  observer.observe(container, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ["href"],
+  });
+  apply();
 };
 
 export const GMfetch = (url: string, options: Omit<GmXmlhttpRequestOption<"text", any>, "url" | "onload" | "onerror">) => {
@@ -52,7 +52,8 @@ export const GMgraphql = async <T>(body: string | FormData, token: string) => {
     method: "POST",
     data: body,
     headers: {
-      Authorization: `Bearer ${token}`,
+      "Authorization": `Bearer ${token}`,
+      "Apollo-Require-Preflight": "true",
       ...(typeof body === "string"
         ? { "Content-Type": "application/json" }
         : {}),
