@@ -18,6 +18,13 @@ test.describe("server endpoints", () => {
     }
   });
 
+  test("keeps the container health endpoint public", async ({ request }) => {
+    const response = await request.get("/healthz");
+
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ status: "ok" });
+  });
+
   test("responds to GraphQL queries", async ({ request }) => {
     const response = await request.post("/graphql", {
       data: {
@@ -52,10 +59,11 @@ test.describe("server endpoints", () => {
       headers: { Origin: origin },
       maxRedirects: 0,
     });
+    const logoutPage = await request.get("/auth/logout", { maxRedirects: 0 });
 
     expect(callback.status()).toBe(400);
-    expect(logout.status()).toBe(303);
-    expect(logout.headers().location).toBe("/login");
+    expect(logout.status()).toBe(404);
+    expect(logoutPage.status()).toBe(404);
   });
 
   test("redirects unauthenticated page requests to the identity provider", async ({ request }, testInfo) => {
@@ -71,6 +79,33 @@ test.describe("server endpoints", () => {
       expect(response.status()).toBe(302);
       expect(new URL(response.headers().location ?? "", testInfo.project.use.baseURL as string).pathname).toBe("/authorize");
     }
+  });
+
+  test("rejects same-origin return URLs with authority-like paths", async ({ request }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL as string;
+    const origin = new URL(baseURL).origin;
+    const returnTo = `${origin}//attacker.example`;
+    const headers = {
+      "x-teruko-e2e-oidc": "1",
+      ...(testInfo.project.name.startsWith("web-svelte")
+        ? { "x-forwarded-proto": "http" }
+        : {}),
+    };
+    const login = await request.get(`/login?returnTo=${encodeURIComponent(returnTo)}`, {
+      headers,
+      maxRedirects: 0,
+    });
+    const authorization = await request.get(login.headers().location ?? "", { maxRedirects: 0 });
+    const callback = await request.get(authorization.headers().location ?? "", {
+      headers,
+      maxRedirects: 0,
+    });
+
+    expect(login.status()).toBe(302);
+    expect(authorization.status()).toBe(302);
+    expect(callback.status()).toBe(302);
+    expect(new URL(callback.headers().location ?? "", baseURL).origin).toBe(origin);
+    expect(new URL(callback.headers().location ?? "", baseURL).pathname).toBe("/");
   });
 
   test("checks cookie-authenticated GraphQL origins", async ({ request }, testInfo) => {

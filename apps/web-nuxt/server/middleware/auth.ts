@@ -9,7 +9,12 @@ export default defineEventHandler(async (event) => {
     ? "https"
     : "http";
   const url = new URL(event.node.req.url ?? "/", `${protocol}://${headers.host ?? "localhost"}`);
-  if (url.pathname === "/graphql" || url.pathname === "/api/settings/tokens" || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/_nuxt/") || url.pathname.startsWith("/favicon"))
+  if (url.pathname === "/auth/logout") {
+    event.node.res.statusCode = 404;
+    event.node.res.end("Not Found");
+    return;
+  }
+  if (url.pathname === "/graphql" || url.pathname === "/healthz" || url.pathname === "/api/settings/tokens" || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/_nuxt/") || url.pathname.startsWith("/favicon"))
     return;
 
   const request = new Request(url, {

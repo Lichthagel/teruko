@@ -13,12 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as IdRouteImport } from './routes/$id'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as GraphqlRouteImport } from './routes/graphql'
+import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as IdAvifRouteImport } from './routes/$id/avif'
 import { Route as IdOriginalRouteImport } from './routes/$id/original'
 import { Route as IdWebpRouteImport } from './routes/$id/webp'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
-import { Route as AuthLogoutRouteImport } from './routes/auth.logout'
 import { Route as ImgFilenameRouteImport } from './routes/img/$filename'
 
 const IndexRoute = IndexRouteImport.update({
@@ -39,6 +39,11 @@ const AccountRoute = AccountRouteImport.update({
 const GraphqlRoute = GraphqlRouteImport.update({
   id: '/graphql',
   path: '/graphql',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthzRoute = HealthzRouteImport.update({
+  id: '/healthz',
+  path: '/healthz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IdAvifRoute = IdAvifRouteImport.update({
@@ -66,11 +71,6 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
   path: '/auth/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthLogoutRoute = AuthLogoutRouteImport.update({
-  id: '/auth/logout',
-  path: '/auth/logout',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ImgFilenameRoute = ImgFilenameRouteImport.update({
   id: '/img/$filename',
   path: '/img/$filename',
@@ -82,12 +82,12 @@ export interface FileRoutesByFullPath {
   '/$id': typeof IdRouteWithChildren
   '/account': typeof AccountRoute
   '/graphql': typeof GraphqlRoute
+  '/healthz': typeof HealthzRoute
   '/$id/avif': typeof IdAvifRoute
   '/$id/original': typeof IdOriginalRoute
   '/$id/webp': typeof IdWebpRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
-  '/auth/logout': typeof AuthLogoutRoute
   '/img/$filename': typeof ImgFilenameRoute
 }
 export interface FileRoutesByTo {
@@ -95,12 +95,12 @@ export interface FileRoutesByTo {
   '/$id': typeof IdRouteWithChildren
   '/account': typeof AccountRoute
   '/graphql': typeof GraphqlRoute
+  '/healthz': typeof HealthzRoute
   '/$id/avif': typeof IdAvifRoute
   '/$id/original': typeof IdOriginalRoute
   '/$id/webp': typeof IdWebpRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
-  '/auth/logout': typeof AuthLogoutRoute
   '/img/$filename': typeof ImgFilenameRoute
 }
 export interface FileRoutesById {
@@ -109,12 +109,12 @@ export interface FileRoutesById {
   '/$id': typeof IdRouteWithChildren
   '/account': typeof AccountRoute
   '/graphql': typeof GraphqlRoute
+  '/healthz': typeof HealthzRoute
   '/$id/avif': typeof IdAvifRoute
   '/$id/original': typeof IdOriginalRoute
   '/$id/webp': typeof IdWebpRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
-  '/auth/logout': typeof AuthLogoutRoute
   '/img/$filename': typeof ImgFilenameRoute
 }
 export interface FileRouteTypes {
@@ -124,12 +124,12 @@ export interface FileRouteTypes {
     | '/$id'
     | '/account'
     | '/graphql'
+    | '/healthz'
     | '/$id/avif'
     | '/$id/original'
     | '/$id/webp'
     | '/auth/callback'
     | '/auth/login'
-    | '/auth/logout'
     | '/img/$filename'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -137,12 +137,12 @@ export interface FileRouteTypes {
     | '/$id'
     | '/account'
     | '/graphql'
+    | '/healthz'
     | '/$id/avif'
     | '/$id/original'
     | '/$id/webp'
     | '/auth/callback'
     | '/auth/login'
-    | '/auth/logout'
     | '/img/$filename'
   id:
     | '__root__'
@@ -150,12 +150,12 @@ export interface FileRouteTypes {
     | '/$id'
     | '/account'
     | '/graphql'
+    | '/healthz'
     | '/$id/avif'
     | '/$id/original'
     | '/$id/webp'
     | '/auth/callback'
     | '/auth/login'
-    | '/auth/logout'
     | '/img/$filename'
   fileRoutesById: FileRoutesById
 }
@@ -164,9 +164,9 @@ export interface RootRouteChildren {
   IdRoute: typeof IdRouteWithChildren
   AccountRoute: typeof AccountRoute
   GraphqlRoute: typeof GraphqlRoute
+  HealthzRoute: typeof HealthzRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
-  AuthLogoutRoute: typeof AuthLogoutRoute
   ImgFilenameRoute: typeof ImgFilenameRoute
 }
 
@@ -198,6 +198,13 @@ declare module '@tanstack/react-router' {
       path: '/graphql'
       fullPath: '/graphql'
       preLoaderRoute: typeof GraphqlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/healthz': {
+      id: '/healthz'
+      path: '/healthz'
+      fullPath: '/healthz'
+      preLoaderRoute: typeof HealthzRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$id/avif': {
@@ -235,13 +242,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/logout': {
-      id: '/auth/logout'
-      path: '/auth/logout'
-      fullPath: '/auth/logout'
-      preLoaderRoute: typeof AuthLogoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/img/$filename': {
       id: '/img/$filename'
       path: '/img/$filename'
@@ -271,9 +271,9 @@ const rootRouteChildren: RootRouteChildren = {
   IdRoute: IdRouteWithChildren,
   AccountRoute: AccountRoute,
   GraphqlRoute: GraphqlRoute,
+  HealthzRoute: HealthzRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
-  AuthLogoutRoute: AuthLogoutRoute,
   ImgFilenameRoute: ImgFilenameRoute,
 }
 export const routeTree = rootRouteImport

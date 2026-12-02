@@ -197,11 +197,16 @@ export const startLogin = async (request: Request) => {
   const state = randomToken();
   const challenge = await oidc.calculatePKCECodeChallenge(verifier);
   const redirectUri = new URL("/auth/callback", baseUrl(request));
+  const appBaseUrl = baseUrl(request);
   const requestedReturnTo = new URL(request.url).searchParams.get("returnTo") ?? "/";
-  const returnToUrl = new URL(requestedReturnTo, baseUrl(request));
-  const returnTo = returnToUrl.origin === baseUrl(request).origin && !returnToUrl.pathname.startsWith("/auth/") && returnToUrl.pathname !== "/login"
-    ? `${returnToUrl.pathname}${returnToUrl.search}${returnToUrl.hash}`
-    : "/";
+  const returnToUrl = new URL(requestedReturnTo, appBaseUrl);
+  const isSafeReturnTo = returnToUrl.origin === appBaseUrl.origin
+    && !returnToUrl.pathname.startsWith("/auth/")
+    && returnToUrl.pathname !== "/login"
+    && !returnToUrl.pathname.startsWith("//");
+  const returnTo = isSafeReturnTo
+    ? returnToUrl.href
+    : new URL("/", appBaseUrl).href;
   const authorizationUrl = oidc.buildAuthorizationUrl(configuration, {
     redirect_uri: redirectUri.href,
     response_type: "code",
@@ -242,6 +247,15 @@ export const finishLogin = async (request: Request) => {
     };
     if (!transaction.verifier || !transaction.nonce || !transaction.state || !transaction.redirectUri || !Number.isFinite(transaction.createdAt) || Date.now() - transaction.createdAt > transactionTtlSeconds * 1000)
       return new Response("Expired OIDC transaction", { status: 400 });
+    const redirectUrl = new URL(transaction.returnTo ?? "/", baseUrl(request));
+    if (redirectUrl.origin !== baseUrl(request).origin) {
+      return new Response("Invalid OIDC return URL", {
+        status: 400,
+        headers: {
+          "Set-Cookie": cookieHeader(request, "teruko_oidc", "", 0),
+        },
+      });
+    }
     const callbackUrl = new URL(transaction.redirectUri);
     callbackUrl.search = new URL(request.url).search;
     const tokens = await oidc.authorizationCodeGrant(await getOidcConfiguration(), callbackUrl, {
@@ -263,7 +277,7 @@ export const finishLogin = async (request: Request) => {
         : null,
       expiresAt,
     });
-    return redirectWithCookies(new URL(transaction.returnTo ?? "/", baseUrl(request)), [
+    return redirectWithCookies(redirectUrl, [
       cookieHeader(request, sessionCookieName(request), `${id}.${signature(id)}`, sessionTtlSeconds),
       cookieHeader(request, "teruko_oidc", "", 0),
     ]);
@@ -276,25 +290,6 @@ export const finishLogin = async (request: Request) => {
       },
     });
   }
-};
-
-export const logout = async (request: Request) => {
-  const origin = request.headers.get("origin");
-  if (request.method !== "GET" && (!origin || !isSameOrigin(request, origin)))
-    return new Response("Forbidden", { status: 403 });
-  const id = cookieValue(request, sessionCookieName(request));
-  const sessionId = id
-    ? verifySignedValue(id)
-    : null;
-  if (sessionId)
-    await db.delete(dAuthSession).where(eq(dAuthSession.id, sessionId));
-  return new Response(null, {
-    status: 303,
-    headers: {
-      "Location": "/login",
-      "Set-Cookie": cookieHeader(request, sessionCookieName(request), "", 0),
-    },
-  });
 };
 
 export const resetUserToken = async (user: AuthUser) => {

@@ -9,6 +9,8 @@ const redirectToIdentityProvider = (request: Request, returnTo: string) => {
 export const protectAppRequest = async (request: Request) => {
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
+  if (path === "/healthz")
+    return null;
   if (path.startsWith("/auth/"))
     return null;
   if (path === "/login" && request.method === "GET") {

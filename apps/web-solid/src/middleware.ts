@@ -1,16 +1,15 @@
+import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { createAPIHandler } from "filesystem-routing/api";
 import { protectAppRequest } from "server-auth/routes";
 import routes from "virtual:file-routes";
 
-const protectRequest = async (
-  request: Request,
-  next: (request?: Request) => Response | Promise<Response>,
-) => {
+const protectRequest: StartMiddleware = async (event, next) => {
+  const { request } = event;
   if (new URL(request.url).pathname === "/graphql")
-    return next(request);
+    return next();
 
   const response = await protectAppRequest(request);
-  return response ?? next(request);
+  return response ?? next();
 };
 
 export default [
