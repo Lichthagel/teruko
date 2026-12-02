@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
 import { getPixivMetadata } from "services/pixiv";
-import { createEffect, createMemo, createSignal, on } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { CREATE_IMAGE, TERUKO_BASE_URL, TERUKO_BASIC_AUTH } from "../constants.js";
 import { GMfetch } from "../utils.js";
 
@@ -110,18 +110,18 @@ const DownloadButton: Component<Props> = (props) => {
     }
   };
 
-  createEffect(on(() => props.url, () => {
+  createEffect(() => props.url, () => {
     setText("teruko");
     setSmall(false);
-  }));
+  });
 
   return (
     <button
-      class="button"
-      classList={{
+      class={{
+        button: true,
         small: small(),
       }}
-      on:click={(event) => {
+      onClick={(event) => {
         event.stopPropagation();
         event.preventDefault();
 

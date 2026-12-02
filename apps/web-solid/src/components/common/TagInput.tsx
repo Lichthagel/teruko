@@ -1,42 +1,36 @@
+import type { LucideIcon } from "@lucide/solid";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
-// import type { LucideIcon } from "lucide-solid";
-import { mergeProps } from "@solidjs/web";
-import { createQuery } from "@urql/solid";
+import { LoaderCircle } from "@lucide/solid";
+import { Dynamic } from "@solidjs/web";
 import styles from "client-css/m/taginput.module.scss";
 import { TagSuggestions } from "client-graphql/snippets";
-// import { LoaderCircle } from "lucide-solid";
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
+import { useQuery } from "../../hooks/useQuery";
 
 const TagInput: Component<{
-  icon?: unknown;
+  icon?: LucideIcon;
   tagInput?: string;
   setTagInput?: (value: string) => void;
   clearOnSubmit?: boolean;
   onSubmit?: (value: string) => void;
   onEscape?: () => void;
-}> = (props_) => {
-  const props = mergeProps({ clearOnSubmit: true }, props_);
-
-  const [tagInput, setTagInput] = createSignal("");
+}> = (props) => {
+  const [tagInput, setInput] = createSignal(() => props.tagInput ?? "");
   const [activeSuggestion, setActiveSuggestion] = createSignal(0);
 
-  createEffect(() => {
-    setTagInput(props.tagInput ?? "");
-  });
+  const setTagInput = (value: string) => {
+    setInput(value);
+    setActiveSuggestion(0);
+    props.setTagInput?.(value);
+  };
 
-  createEffect(() => {
-    props.setTagInput?.(tagInput());
-  });
-
-  const [result] = createQuery(({
-    query: TagSuggestions,
-    variables: () => ({ query: tagInput() ?? "" }),
-    pause: () => tagInput().length < 3,
-  }));
-
-  const fetching = createMemo(() => result.fetching);
-  const suggestions = createMemo(() => (tagInput().length >= 3 && result.data?.tagSuggestions) || []);
+  const result = useQuery(TagSuggestions, () => tagInput().length >= 3
+    ? {
+        query: tagInput(),
+      }
+    : undefined);
+  const suggestions = createMemo(() => result().data?.tagSuggestions ?? []);
 
   const handleSubmit = () => {
     const suggestion = suggestions()[activeSuggestion()];
@@ -46,7 +40,7 @@ const TagInput: Component<{
     }
 
     props.onSubmit?.(suggestion.slug);
-    if (props.clearOnSubmit) {
+    if (props.clearOnSubmit ?? true) {
       setTagInput("");
     }
     setActiveSuggestion(0);
@@ -109,9 +103,9 @@ const TagInput: Component<{
 
   return (
     <div class={styles["search-container"]}>
-      {/* <Show when={props.icon}>
+      <Show when={props.icon}>
         <Dynamic component={props.icon} class={styles.icon} />
-      </Show> */}
+      </Show>
 
       <input
         value={tagInput()}
@@ -121,10 +115,9 @@ const TagInput: Component<{
         type="text"
       />
 
-      <Show when={fetching()}>
+      <Show when={result().fetching}>
         <div class={styles["suggestions-loading"]}>
-          {/* <LoaderCircle class={styles.icon} /> */}
-          loading
+          <LoaderCircle class={styles.icon} />
         </div>
       </Show>
 
@@ -133,7 +126,9 @@ const TagInput: Component<{
           <For each={suggestions()}>
             {(suggestion, index) => (
               <li
-                class={index() === activeSuggestion() ? styles.active : undefined}
+                class={index() === activeSuggestion()
+                  ? styles.active
+                  : undefined}
                 onClick={() => handleSubmit()}
                 onMouseEnter={() => setActiveSuggestion(index())}
                 style={{

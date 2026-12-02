@@ -1,12 +1,12 @@
+import { ChevronDown, ChevronUp } from "@lucide/solid";
 import styles from "client-css/m/scrollbuttons.module.scss";
-// import { ChevronDown, ChevronUp } from "lucide-solid";
 import { createEffect, createSignal } from "solid-js";
 
 const ScrollButtons = () => {
-  const [showToTop, setShowToTop] = createSignal();
-  const [showToBottom, setShowToBottom] = createSignal();
+  const [showToTop, setShowToTop] = createSignal(false);
+  const [showToBottom, setShowToBottom] = createSignal(false);
 
-  createEffect(() => {
+  createEffect(() => undefined, () => {
     const onScroll = () => {
       setShowToTop(window.scrollY > 50);
       setShowToBottom(window.scrollY + window.innerHeight < globalThis.document.body.scrollHeight - 50);
@@ -22,14 +22,17 @@ const ScrollButtons = () => {
   return (
     <div class={styles.buttons}>
       <button
-        class={showToTop() ? undefined : styles.hidden}
+        class={showToTop()
+          ? undefined
+          : styles.hidden}
         onClick={() => window.scrollTo({ behavior: "smooth", top: 0 })}
       >
-        {/* <ChevronUp /> */}
-        up
+        <ChevronUp />
       </button>
       <button
-        class={showToBottom() ? undefined : styles.hidden}
+        class={showToBottom()
+          ? undefined
+          : styles.hidden}
         onClick={() => {
           window.scrollTo({
             behavior: "smooth",
@@ -37,8 +40,7 @@ const ScrollButtons = () => {
           });
         }}
       >
-        {/* <ChevronDown /> */}
-        down
+        <ChevronDown />
       </button>
     </div>
   );

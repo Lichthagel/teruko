@@ -1,38 +1,25 @@
-import type { Component, JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
 import styles from "client-css/m/dialog.module.scss";
-import { children, createComputed, createEffect, createSignal, Show, splitProps } from "solid-js";
+import { createEffect, createSignal, omit, Show } from "solid-js";
 
 const Dialog: Component<{
   children?: JSX.Element;
   open?: boolean;
   setOpen?: (value: boolean) => void;
-} & JSX.DialogHtmlAttributes<HTMLDialogElement>> = (props_) => {
-  const [props, restProps] = splitProps(props_, ["children", "open", "setOpen", "class"]);
-  const safeChildren = children(() => props.children);
-
-  const [open, setOpen] = createSignal(false);
-  createComputed(() => {
-    if (props.open != null) {
-      setOpen(props.open);
-    }
-  });
-  createComputed(() => {
-    props.setOpen?.(open());
-  });
-
+} & JSX.DialogHtmlAttributes<HTMLDialogElement>> = (props) => {
+  const restProps = omit(props, "children", "open", "setOpen", "class");
   const [dialogRef, setDialogRef] = createSignal<HTMLDialogElement>();
-  createEffect(() => {
-    if (open()) {
-      dialogRef()?.showModal();
-    } else {
-      dialogRef()?.close();
+  createEffect(() => props.open && dialogRef(), (dialog) => {
+    if (dialog && !dialog.open) {
+      dialog.showModal();
     }
   });
 
   return (
-    <Show when={open}>
-      <dialog class={`${props.class} ${styles.dialog}`} ref={setDialogRef} closedby="any" onClose={() => setOpen(false)} {...restProps}>
-        {safeChildren()}
+    <Show when={props.open}>
+      <dialog class={`${props.class} ${styles.dialog}`} ref={element => setDialogRef(element)} closedby="any" onClose={() => props.setOpen?.(false)} {...restProps}>
+        {props.children}
       </dialog>
     </Show>
   );

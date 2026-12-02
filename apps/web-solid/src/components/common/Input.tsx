@@ -1,14 +1,15 @@
-import type { Component, JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
 import styles from "client-css/m/input.module.scss";
-import { splitProps } from "solid-js";
+import { omit } from "solid-js";
 
 export type InputProps = {
   value: string;
   setValue: (value: string) => void;
 } & JSX.InputHTMLAttributes<HTMLInputElement>;
 
-const Input: Component<InputProps> = (props_) => {
-  const [props, restProps] = splitProps(props_, ["value", "setValue"]);
+const Input: Component<InputProps> = (props) => {
+  const restProps = omit(props, "value", "setValue");
 
   return (
     <div class={styles.container}>

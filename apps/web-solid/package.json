@@ -1,42 +1,38 @@
 {
-  "name": "example-fullstack",
+  "name": "web-solid",
   "type": "module",
-  "version": "0.0.0",
-  "description": "",
-  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "node --env-file-if-exists=.env server.js",
-    "serve": "vite preview",
-    "test": "vitest"
+    "start": "node server.mjs",
+    "preview": "vite preview",
+    "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@remix-run/cookie": "^0.5.4",
-    "@solidjs/meta": "1.0.0-next.1",
-    "@solidjs/router": "2.0.0-next.15",
-    "@solidjs/web": "2.0.0-beta.34",
-    "@urql/solid": "catalog:",
+    "@lucide/solid": "catalog:",
+    "@solidjs/meta": "catalog:",
+    "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
+    "@urql/core": "catalog:",
     "client-css": "workspace:*",
     "client-graphql": "workspace:*",
     "drizzle-orm": "catalog:",
+    "filesystem-routing": "catalog:",
     "models": "workspace:*",
     "server-db": "workspace:*",
     "server-env": "workspace:*",
     "server-graphql": "workspace:*",
     "sharp": "catalog:",
-    "solid-js": "2.0.0-beta.34",
+    "solid-js": "catalog:",
     "valibot": "catalog:"
   },
   "devDependencies": {
-    "@solidjs/testing-library": "1.0.0-beta.2",
-    "@testing-library/jest-dom": "^6.6.3",
-    "@types/node": "^26.2.0",
-    "filesystem-routing": "0.2.1",
-    "jsdom": "^25.0.1",
-    "typescript": "^5.9.2",
-    "vite": "^8.1.5",
-    "vite-plugin-solid": "3.0.0-next.26",
-    "vitest": "^4.0.0"
+    "@solidjs/vite-plugin": "catalog:",
+    "@types/node": "catalog:",
+    "tsconfig": "workspace:*",
+    "vite": "catalog:"
   }
 }

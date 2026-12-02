@@ -1,22 +1,24 @@
-import type { JSX } from "@solidjs/web/jsx-runtime";
+import type { JSX } from "@solidjs/web";
+import { Download } from "@lucide/solid";
 import { Title } from "@solidjs/meta";
 import { useParams } from "@solidjs/router";
-import { createQuery } from "@urql/solid";
 import styles from "client-css/m/imagepage.module.scss";
 import { Image } from "client-graphql/snippets";
-// import { Download } from "lucide-solid";
 import { createMemo, For, Match, Show, Switch } from "solid-js";
 import TagChip from "../components/TagChip";
+import { useQuery } from "../hooks/useQuery";
 
 export default () => {
-  const { id } = useParams();
+  const params = useParams();
 
-  const [result] = createQuery({
-    query: Image,
-    variables: { id: Number.parseInt(id!) },
+  const result = useQuery(Image, () => {
+    const id = Number(params.id);
+    return Number.isInteger(id) && id > 0
+      ? { id }
+      : undefined;
   });
 
-  const image = createMemo(() => result.data?.image);
+  const image = createMemo(() => result().data?.image);
   const fileExt = createMemo(() => image()?.filename.split(".").pop());
 
   const scroll: JSX.EventHandler<HTMLImageElement, Event> = (e) => {
@@ -80,7 +82,7 @@ export default () => {
                     </div>
 
                     <a class={styles["meta-dlicon"]} href={`/${image().id}/original`} target="_blank">
-                      {/* <Download class={styles.icon} /> */}
+                      <Download class={styles.icon} />
                       <span>
                         {fileExt()}
                       </span>
@@ -88,7 +90,7 @@ export default () => {
 
                     <Show when={!!fileExt() && fileExt() !== "avif"}>
                       <a class={styles["meta-dlicon"]} href={`/${image().id}/avif`} target="_blank">
-                        {/* <Download class={styles.icon} /> */}
+                        <Download class={styles.icon} />
                         <span>
                           avif
                         </span>
@@ -96,7 +98,7 @@ export default () => {
                     </Show>
 
                     <a class={styles["meta-dlicon"]} href={`/${image().id}/webp`} target="_blank">
-                      {/* <Download class={styles.icon} /> */}
+                      <Download class={styles.icon} />
                       <span>
                         webp
                       </span>

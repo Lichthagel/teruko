@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import { customElement } from "solid-element";
+import { customElement } from "@solidjs/element";
 import { createMemo, Show } from "solid-js";
 import styles from "../style.css?inline";
 import DownloadButton from "./DownloadButton";
@@ -28,7 +28,7 @@ export const defineActions = () => {
   }, props => (
     <>
       <style>{styles}</style>
-      <Actions {...props} />
+      <Actions url={props.url} />
     </>
   ));
 };

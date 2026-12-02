@@ -1,9 +1,10 @@
 import type { Component } from "solid-js";
-import { createMutation, createQuery } from "@urql/solid";
+import { Save } from "@lucide/solid";
 import styles from "client-css/m/tag.module.scss";
+import { urqlClient } from "client-graphql";
 import { TagEdit, UpdateTag } from "client-graphql/snippets";
-// import { Save } from "lucide-solid";
-import { createEffect, createSignal, Match, Switch, untrack } from "solid-js";
+import { createSignal, Match, Switch } from "solid-js";
+import { useQuery } from "../../hooks/useQuery";
 import Button from "../common/Button";
 import Checkbox from "../common/Checkbox";
 import Input from "../common/Input";
@@ -16,45 +17,37 @@ export type TagEditSectionProps = {
 };
 
 const TagEditSection: Component<TagEditSectionProps> = (props) => {
-  const [slugInputValue, setSlugInputValue] = createSignal("");
-  const [categoryInputValue, setCategoryInputValue] = createSignal<string>();
-  const [approvedInputValue, setApprovedInputValue] = createSignal<boolean>();
+  const result = useQuery(TagEdit, () => ({ slug: props.slug }));
+  const [slugInputValue, setSlugInputValue] = createSignal(() => props.slug);
+  const [categoryInputValue, setCategoryInputValue] = createSignal(() => result().data?.tag?.category?.slug);
+  const [approvedInputValue, setApprovedInputValue] = createSignal(() => result().data?.tag?.approved ?? false);
+  const [saving, setSaving] = createSignal(false);
 
-  createEffect(() => {
-    setSlugInputValue(props.slug);
-  });
-
-  const [result] = createQuery({
-    query: TagEdit,
-    variables: () => ({ slug: props.slug }),
-  });
-
-  createEffect(() => {
-    setCategoryInputValue(result.data?.tag?.category?.slug);
-    setApprovedInputValue(result.data?.tag?.approved);
-  });
-
-  const [resultUpdateTag, updateTag_] = createMutation(UpdateTag);
-  const updateTag = () => updateTag_({
-    slug: props.slug,
-    newSlug: slugInputValue(),
-    category: categoryInputValue(),
-    approved: approvedInputValue(),
-  }).then((res) => {
-    const afterUpdate = untrack(() => props.afterUpdate);
-    if (afterUpdate && res.data?.updateTag) {
-      afterUpdate(res.data.updateTag.slug);
+  const updateTag = async () => {
+    setSaving(true);
+    try {
+      const { data } = await urqlClient.mutation(UpdateTag, {
+        slug: props.slug,
+        newSlug: slugInputValue(),
+        category: categoryInputValue(),
+        approved: approvedInputValue(),
+      }).toPromise();
+      if (data?.updateTag) {
+        props.afterUpdate?.(data.updateTag.slug);
+      }
+    } finally {
+      setSaving(false);
     }
-  });
+  };
 
   return (
     <>
       <h1>Meta</h1>
       <Switch>
-        <Match when={result.fetching}>
+        <Match when={result().fetching}>
           <SkeletonLoader />
         </Match>
-        <Match when={result.data}>
+        <Match when={result().data}>
           {data => (
             <div class={styles.content}>
               <div class={styles.row}>
@@ -66,11 +59,11 @@ const TagEditSection: Component<TagEditSectionProps> = (props) => {
                 />
               </div>
               <div class={styles.row}>
-                <Checkbox checked={approvedInputValue() ?? false} setChecked={setApprovedInputValue} label="approved" />
+                <Checkbox checked={approvedInputValue()} setChecked={setApprovedInputValue} label="approved" />
                 <Button
                   style={{ "flex-grow": 0 }}
-                  // icon={Save}
-                  disabled={resultUpdateTag?.fetching}
+                  icon={Save}
+                  disabled={saving()}
                   onClick={(e) => {
                     e.preventDefault();
                     updateTag();

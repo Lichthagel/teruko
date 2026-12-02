@@ -1,7 +1,7 @@
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import sharp from "sharp";
-import { defineDownloadRequestHandler } from "~/utils/downloadRequestHandler";
+import { defineDownloadRequestHandler } from "../../utils/downloadRequestHandler";
 
 export const GET = defineDownloadRequestHandler(
   (filepath) => {

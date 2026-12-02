@@ -7,11 +7,7 @@ export const StatusBar: Component<{
 }> = (props) => {
   return (
     <div
-      classList={{
-        [styles.bar]: true,
-        [styles.busy]: props.fetching,
-        [styles.error]: props.error,
-      }}
+      class={[styles.bar, props.fetching && styles.busy, props.error && styles.error]}
     />
   );
 };

@@ -1,5 +1,5 @@
+import { Plus } from "@lucide/solid";
 import styles from "client-css/m/nav.module.scss";
-// import { Plus } from "lucide-solid";
 
 const Nav = () => {
   return (
@@ -10,8 +10,7 @@ const Nav = () => {
         </div>
         <div>
           <a class={`${styles.button} ${styles.square}`} href="/new">
-            {/* <Plus /> */}
-            +
+            <Plus />
           </a>
         </div>
       </div>

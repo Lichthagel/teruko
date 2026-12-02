@@ -1,6 +1,6 @@
+import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vite";
 import monkey from "vite-plugin-monkey";
-import solid from "vite-plugin-solid";
 
 // https://vitejs.dev/config/
 export default defineConfig({

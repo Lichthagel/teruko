@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
+import { House } from "@lucide/solid";
 import styles from "client-css/m/error.module.scss";
-// import { House } from "lucide-solid";
 import { Show } from "solid-js";
 
 const ErrorMessage: Component<{
@@ -14,7 +14,7 @@ const ErrorMessage: Component<{
       <div class="container">
         <div class={styles.above}>
           <a href="/">
-            {/* <House /> */}
+            <House />
             <span>return home</span>
           </a>
         </div>

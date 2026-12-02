@@ -1,7 +1,7 @@
 import type { ImageSort } from "models";
 import type { Component } from "solid-js";
 import styles from "client-css/m/gallery.module.scss";
-import { For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { useImages } from "../../hooks/useImages";
 import ErrorMessage from "../status/ErrorMessage";
 import { StatusBar } from "../status/StatusBar";
@@ -13,20 +13,19 @@ const Gallery: Component<{
 }> = (props) => {
   const { images, fetching, error, fetchMore } = useImages(() => props.tags, () => props.sort);
 
-  let endDiv: HTMLDivElement | undefined;
+  const [endDiv, setEndDiv] = createSignal<HTMLDivElement>();
 
-  const observer = new IntersectionObserver((entries) => {
-    if (entries[0] && entries[0].isIntersecting) {
-      fetchMore();
+  createEffect(endDiv, (element) => {
+    if (!element) {
+      return;
     }
-  });
-
-  onMount(() => {
-    observer.observe(endDiv!);
-  });
-
-  onCleanup(() => {
-    observer.disconnect();
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        fetchMore();
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   });
 
   return (
@@ -38,9 +37,9 @@ const Gallery: Component<{
             <ImageCard image={image} />
           )}
         </For>
-
-        <div ref={endDiv} />
       </div>
+
+      <div class={styles.sentinel} ref={element => setEndDiv(element)} />
 
       <Show when={error()}>
         <ErrorMessage error={error()} title={error()?.name} />

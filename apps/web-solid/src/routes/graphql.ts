@@ -1,6 +1,7 @@
 import type { APIHandler } from "filesystem-routing/api";
 import { getYoga } from "server-graphql";
 
-const yogaApp = getYoga({ Response }) satisfies APIHandler;
+const yoga = getYoga({ Response });
+const graphql: APIHandler = ({ request }) => yoga.fetch(request);
 
-export { yogaApp as GET, yogaApp as OPTIONS, yogaApp as POST };
+export { graphql as GET, graphql as OPTIONS, graphql as POST };

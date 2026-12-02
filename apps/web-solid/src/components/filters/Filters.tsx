@@ -1,5 +1,5 @@
+import { ListX, Search } from "@lucide/solid";
 import styles from "client-css/m/filters.module.scss";
-// import { ListX, Search } from "lucide-solid";
 import { For, Show } from "solid-js";
 import { setTags, tags } from "../../utils/filters";
 import TagInput from "../common/TagInput";
@@ -21,15 +21,14 @@ export const Filters = () => {
           </For>
           <div class={`${styles["tag-query"]} ${styles.reset}`}>
             <button onClick={resetTags}>
-              {/* <ListX /> */}
-              X
+              <ListX />
             </button>
           </div>
         </div>
       </Show>
 
       <TagInput
-        // icon={Search}
+        icon={Search}
         onSubmit={v => setTags(old => [...old, v])}
         onEscape={() => setTags([])}
       />

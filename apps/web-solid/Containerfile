@@ -26,10 +26,10 @@ COPY turbo.json graphql.config.yml ./
 RUN pnpm install --frozen-lockfile --offline
 
 # Build the application
-RUN pnpm exec turbo run build --filter=web-solidstart
+RUN pnpm exec turbo run build --filter=web-solid
 
 # Deploy the production server and its runtime dependencies
-RUN pnpm --filter=web-solidstart --prod --legacy deploy deploy
+RUN pnpm --filter=web-solid --prod --legacy deploy deploy
 
 # Production stage
 FROM node:26-alpine
@@ -40,8 +40,8 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
 WORKDIR /app
 
 # Copy built application and dependencies from builder stage
-COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solidstart/dist ./dist
-COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solidstart/server.mjs ./server.mjs
+COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solid/dist ./dist
+COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solid/server.mjs ./server.mjs
 COPY --chown=nodejs:nodejs --from=builder /app/deploy/node_modules ./node_modules
 COPY --chown=nodejs:nodejs --from=builder /app/deploy/package.json ./package.json
 COPY --chown=nodejs:nodejs --from=builder /app/packages/server-db/drizzle ./packages/server-db/drizzle

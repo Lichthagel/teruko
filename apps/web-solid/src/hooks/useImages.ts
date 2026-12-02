@@ -1,10 +1,11 @@
-import type { CombinedError, OperationResult } from "@urql/solid";
+import type { CombinedError, OperationResult } from "@urql/core";
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
 import type { ImageSort } from "models";
 import type { Accessor } from "solid-js";
-import { createRequest, useClient } from "@urql/solid";
+import { createRequest } from "@urql/core";
+import { urqlClient } from "client-graphql";
 import { Images } from "client-graphql/snippets";
-import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 
 const getRequest = (
   tags: readonly string[],
@@ -15,23 +16,30 @@ const getRequest = (
     Images,
     {
       tags,
-      after: sort === "NEWEST" || sort === "RANDOM" ? cursor : null,
-      before: sort === "OLDEST" ? cursor : null,
-      first: sort === "NEWEST" || sort === "RANDOM" ? 20 : null,
-      last: sort === "OLDEST" ? 20 : null,
+      after: sort === "NEWEST" || sort === "RANDOM"
+        ? cursor
+        : null,
+      before: sort === "OLDEST"
+        ? cursor
+        : null,
+      first: sort === "NEWEST" || sort === "RANDOM"
+        ? 20
+        : null,
+      last: sort === "OLDEST"
+        ? 20
+        : null,
       random: sort === "RANDOM",
     },
   );
 
 export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<ImageSort>) => {
-  const client = useClient();
-
   const [fetching, setFetching] = createSignal(false);
   const [error, setError] = createSignal<CombinedError>();
 
   const [edges, setEdges] = createSignal<ImagesResult["images"]["edges"]>([]);
   const [hasNextPage, setHasNextPage] = createSignal(true);
-  let filtersChanged = true;
+  let requestId = 0;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const images = createMemo(() => edges()?.map(edge => edge.node) ?? []);
 
@@ -45,11 +53,6 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
 
       setEdges((prevEdges) => {
         if (newEdges.length > 0) {
-          if (filtersChanged) {
-            filtersChanged = false;
-            return newEdges;
-          }
-
           if (usedCursor) {
             const idx = prevEdges.findIndex(
               edge => edge.cursor === usedCursor,
@@ -59,7 +62,10 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
               const previousKept = prevEdges.slice(0, idx + 1);
               const filteredNewEdges = newEdges.filter(edge => !previousKept.some(prev => prev.node.id === edge.node.id));
 
-              return [...previousKept, ...filteredNewEdges];
+              return [
+                ...previousKept,
+                ...filteredNewEdges,
+              ];
             } else {
               return newEdges;
             }
@@ -70,11 +76,16 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
 
             return idx === -1
               ? newEdges
-              : [...newEdges, ...prevEdges.slice(idx + 1)];
+              : [
+                  ...newEdges,
+                  ...prevEdges.slice(idx + 1),
+                ];
           }
         }
 
-        return prevEdges;
+        return usedCursor
+          ? prevEdges
+          : [];
       });
 
       setHasNextPage(result.operation.variables.last ? pageInfo.hasPreviousPage : pageInfo.hasNextPage);
@@ -82,57 +93,52 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
 
     setFetching(false);
     setError(result.error);
-
-    if (!result.error && !result.stale && sort() === "NEWEST") {
-      resetTimeout();
-    } else {
-      cancelTimeout();
-    }
   };
 
-  const newQuery = (cursor?: string, refresh = false) => {
+  const newQuery = (currentTags: readonly string[], currentSort: ImageSort, cursor?: string, refresh = false) => {
+    const id = ++requestId;
+    clearTimeout(timeoutId);
     setFetching(true);
     setError(undefined);
 
-    client
-      .executeQuery(getRequest(tags(), sort(), cursor), {
+    urqlClient
+      .executeQuery(getRequest(currentTags, currentSort, cursor), {
         requestPolicy: refresh ? "network-only" : "cache-first",
       })
       .toPromise()
-      .then(handleResult)
-      .catch(setError);
+      .then((result) => {
+        if (id !== requestId) {
+          return;
+        }
+        handleResult(result);
+        if (!result.error && !result.stale && currentSort === "NEWEST") {
+          timeoutId = setTimeout(newQuery, 20_000, currentTags, currentSort, undefined, true);
+        }
+      })
+      .catch((error: CombinedError) => {
+        if (id === requestId) {
+          setFetching(false);
+          setError(error);
+        }
+      });
   };
 
-  const refresh = () => {
-    newQuery(undefined, true);
-  };
-
-  const [timeoutId, setTimeoutId] = createSignal<ReturnType<typeof globalThis.setTimeout>>();
-
-  const cancelTimeout = () => {
-    if (timeoutId()) {
-      globalThis.clearTimeout(timeoutId());
-    }
-  };
-
-  const resetTimeout = () => {
-    cancelTimeout();
-
-    setTimeoutId(globalThis.setTimeout(refresh, 20_000));
-  };
-
-  createEffect(() => {
-    filtersChanged = true;
-    newQuery();
-  });
-
-  onCleanup(() => {
-    cancelTimeout();
+  createEffect(() => [
+    tags(),
+    sort(),
+  ] as const, ([currentTags, currentSort]) => {
+    setEdges([]);
+    newQuery(currentTags, currentSort);
+    return () => {
+      requestId++;
+      clearTimeout(timeoutId);
+    };
   });
 
   const fetchMore = () => {
-    if (hasNextPage() && !error()) {
-      newQuery(edges().at(-1)?.cursor, false);
+    const cursor = edges().at(-1)?.cursor;
+    if (cursor && hasNextPage() && !error() && !fetching()) {
+      newQuery(tags(), sort(), cursor);
     }
   };
 
