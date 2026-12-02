@@ -1,7 +1,6 @@
-/* eslint-disable antfu/no-import-dist */
 import process from "node:process";
 import { ensureDatabaseReady } from "server-db";
-import { serve } from "./dist/server/node.js";
+import { serve } from "#node-server";
 
 ensureDatabaseReady().then(() => {
   serve({
