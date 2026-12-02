@@ -36,15 +36,18 @@ catalog:
   "@fontsource-variable/noto-sans-jp": ^5.2.10
   "@graphql-yoga/plugin-apq": ^4.0.0
   "@libsql/client": ^0.18.0
+  "@lucide/solid": ^1.85.0
   "@lucide/svelte": ^1.8.0
   "@lucide/vue": ^1.8.0
-  "@nuxt/devtools": 4.2.0
-  "@playwright/test": 1.65.1
+  "@nuxt/devtools": 4.3.0
+  "@playwright/test": 1.65.2
   "@pothos/core": ^4.12.0
   "@pothos/plugin-relay": ^4.7.0
-  "@solidjs/meta": ^0.29.4
-  "@solidjs/router": ^1.0.0
-  "@solidjs/start": ^2.0.0-alpha.3
+  "@solidjs/element": ^2.0.2
+  "@solidjs/meta": ^2.0.0
+  "@solidjs/router": ^2.0.1
+  "@solidjs/vite-plugin": ^3.0.1
+  "@solidjs/web": ^2.0.4
   "@sveltejs/adapter-node": ^6.0.0-next.10
   "@sveltejs/kit": ^3.0.0-next.23
   "@sveltejs/vite-plugin-svelte": ^7.0.0
@@ -57,7 +60,6 @@ catalog:
   "@tanstack/react-virtual": ^3.14.26
   "@tanstack/redact": ^0.3.1
   "@tanstack/router-plugin": ^1.167.18
-  "@tanstack/solid-virtual": ^3.13.53
   "@tanstack/svelte-virtual": ^3.13.52
   "@tanstack/virtual-core": ^3.19.11
   "@tanstack/vue-virtual": ^3.13.52
@@ -68,7 +70,6 @@ catalog:
   "@typescript/native": "npm:typescript@^7.0.2"
   "@urql/core": ^6.0.1
   "@urql/exchange-graphcache": ^9.0.0
-  "@urql/solid": ^1.0.1
   "@urql/svelte": ^5.0.0
   "@urql/vue": ^2.1.0
   "@vitejs/plugin-react": ^6.0.1
@@ -81,12 +82,12 @@ catalog:
   eslint-plugin-solid: ^0.20.0
   eslint-plugin-svelte: ^3.17.0
   file-type: ^22.0.1
+  filesystem-routing: ^0.5.0
   graphql: 17.1.0
   graphql-yoga: ^6.0.0
   husky: ^9.1.7
   lint-staged: ^17.0.0
   lucide-react: ^1.8.0
-  lucide-solid: ^1.8.0
   modern-normalize: ^3.0.1
   nitro: 3.0.260311-beta
   nuxt: ^4.4.2
@@ -97,9 +98,8 @@ catalog:
   react: ^19.2.5
   react-dom: ^19.2.5
   sass-embedded: ^1.99.0
-  sharp: ^0.35.0
-  solid-element: ^1.9.1
-  solid-js: ^1.9.12
+  sharp: ^0.35.3
+  solid-js: ^2.0.4
   stylelint: ^18.0.0
   stylelint-config-standard-scss: ^18.0.0
   svelte: ^5.55.7
@@ -109,7 +109,6 @@ catalog:
   typescript: "npm:@typescript/typescript6@^6.0.2"
   typescript-eslint: ^8.58.1
   urql: ^5.0.1
-  valibot: ^1.3.1
+  valibot: ^1.4.2
   vite: ^8.0.8
   vite-plugin-monkey: ^8.0.0
-  vite-plugin-solid: ^2.11.12

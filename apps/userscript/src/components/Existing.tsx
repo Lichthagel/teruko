@@ -1,20 +1,23 @@
 import type { Component } from "solid-js";
-import { createEffect, createResource, Match, onCleanup, Switch } from "solid-js";
+import { createEffect, createMemo, Loading, Match, refresh, Switch } from "solid-js";
 import { IMAGE_BY_FILENAME, TERUKO_BASE_URL, TERUKO_BASIC_AUTH } from "../constants";
 import { GMfetch } from "../utils";
 
+type Lookup = {
+  id?: string;
+  error?: string;
+};
+
 const Existing: Component<{ filename: string }> = (props) => {
-  const [existingId, { refetch }] = createResource(
-    () => props.filename,
-    async (filename) => {
+  const result = createMemo<Lookup>(async () => {
+    const filename = props.filename;
+    try {
       const res = await GMfetch(`${TERUKO_BASE_URL}/graphql`, {
         method: "POST",
-        data: JSON.stringify(
-          {
-            query: IMAGE_BY_FILENAME,
-            variables: { filename },
-          },
-        ),
+        data: JSON.stringify({
+          query: IMAGE_BY_FILENAME,
+          variables: { filename },
+        }),
         headers: {
           "Content-Type": "application/json",
           "Apollo-Require-Preflight": "true",
@@ -24,45 +27,48 @@ const Existing: Component<{ filename: string }> = (props) => {
         },
       });
 
-      const json = JSON.parse(res.responseText);
-
-      return (json.data.imageByFilename as { id: string } | null)?.id;
-    },
-  );
-
-  createEffect(() => {
-    if ((!existingId.loading && !existingId()) || existingId.error) {
-      const timeout = setTimeout(refetch, 5000);
-
-      onCleanup(() => {
-        clearTimeout(timeout);
-      });
+      const { data, errors } = JSON.parse(res.responseText) as {
+        data?: { imageByFilename: { id: string } | null };
+        errors?: { message: string }[];
+      };
+      return { id: data?.imageByFilename?.id, error: errors?.[0]?.message };
+    } catch (error) {
+      return {
+        error: String(error),
+      };
     }
+  });
+
+  createEffect(result, ({ id, error }) => {
+    if (!id || error) {
+      const retry = setTimeout(refresh, 5000, result);
+      return () => clearTimeout(retry);
+    }
+    return undefined;
   });
 
   return (
     <div>
-      <Switch fallback="missing">
-        <Match when={existingId.error}>
-          Error:
-          {" "}
-          {existingId.error}
-        </Match>
-        <Match when={existingId.loading}>
-          ...
-        </Match>
-        <Match when={existingId()}>
-          <a
-            href={`${TERUKO_BASE_URL}/${existingId()}`}
-            target="_blank"
-            on:click={(e) => {
-              e.stopPropagation();
-            }}
-          >
-            {existingId()}
-          </a>
-        </Match>
-      </Switch>
+      <Loading fallback="...">
+        <Switch fallback="missing">
+          <Match when={result().error}>
+            Error:
+            {" "}
+            {result().error}
+          </Match>
+          <Match when={result().id}>
+            {id => (
+              <a
+                href={`${TERUKO_BASE_URL}/${id()}`}
+                target="_blank"
+                onClick={event => event.stopPropagation()}
+              >
+                {id()}
+              </a>
+            )}
+          </Match>
+        </Switch>
+      </Loading>
     </div>
   );
 };
