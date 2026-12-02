@@ -15,7 +15,11 @@ export const getYoga = (
     schema,
     graphqlEndpoint: "/graphql",
     fetchAPI,
-    plugins: [useGraphQlJit(), useAPQ()],
+    maxRequestBodySize: 500 * 1024 * 1024,
+    plugins: [
+      useGraphQlJit(),
+      useAPQ(),
+    ],
     cors: {
       origin: "*",
     },

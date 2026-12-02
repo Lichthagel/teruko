@@ -1,6 +1,7 @@
 import antfu, { react, solid } from "@antfu/eslint-config";
 
 export default antfu({
+  playwright: true,
   vue: true,
   svelte: true,
   stylistic: {
@@ -10,7 +11,7 @@ export default antfu({
   ignores: [
     "**/node_modules/**",
     "**/dist/**",
-    "**/.nx/**",
+    "**/.turbo/**",
     "**/.next/**",
     "**/.svelte-kit/**",
     "**/.output/**",
@@ -18,7 +19,9 @@ export default antfu({
     "**/build/**",
     "**/.nitro/**",
     "**/.solid-start/**",
+    "**/playwright-report/**",
     "**/routeTree.gen.ts",
+    "**/test-results/**",
     "**/solid-env.d.ts",
   ],
   rules: {
@@ -28,7 +31,11 @@ export default antfu({
     "func-style": ["error", "expression"],
     "ts/strict-boolean-expressions": "off",
     "ts/consistent-type-definitions": ["error", "type"],
-    "style/brace-style": ["error", "1tbs", { allowSingleLine: true }],
+    "style/brace-style": [
+      "error",
+      "1tbs",
+      { allowSingleLine: true },
+    ],
   },
   typescript: {
     ignoresTypeAware: ["**/*.config.js", "**/*.config.cjs", "**/*.config.ts"],
