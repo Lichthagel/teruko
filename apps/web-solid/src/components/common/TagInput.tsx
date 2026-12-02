@@ -4,9 +4,9 @@ import type { Component } from "solid-js";
 import { LoaderCircle } from "@lucide/solid";
 import { Dynamic } from "@solidjs/web";
 import styles from "client-css/m/taginput.module.scss";
-import { urqlClient } from "client-graphql";
 import { TagSuggestions } from "client-graphql/snippets";
-import { createMemo, createSignal, For, latest, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import { useQuery } from "../../hooks/useQuery";
 
 const TagInput: Component<{
   icon?: LucideIcon;
@@ -25,24 +25,14 @@ const TagInput: Component<{
     props.setTagInput?.(value);
   };
 
-  const result = createMemo(async () => {
+  const result = useQuery(TagSuggestions, () => {
     const query = tagInput();
     if (query.length < 3) {
       return;
     }
-
-    const { data } = await urqlClient.query(TagSuggestions, { query }).toPromise();
-    return { query, suggestions: data?.tagSuggestions ?? [] };
-  }, { ssrSource: "client", loadingValue: undefined });
-
-  // Keep the input responsive and show only suggestions for its current text.
-  const currentResult = createMemo(() => latest(() => {
-    const response = result();
-    return response?.query === tagInput()
-      ? response
-      : undefined;
-  }));
-  const suggestions = createMemo(() => currentResult()?.suggestions ?? []);
+    return { query };
+  });
+  const suggestions = () => result().data?.tagSuggestions ?? [];
 
   const handleSubmit = () => {
     const suggestion = suggestions()[activeSuggestion()];
@@ -127,7 +117,7 @@ const TagInput: Component<{
         type="text"
       />
 
-      <Show when={latest(tagInput).length >= 3 && !currentResult()}>
+      <Show when={result().fetching}>
         <div class={styles["suggestions-loading"]}>
           <LoaderCircle class={styles.icon} />
         </div>
