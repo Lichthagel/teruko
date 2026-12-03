@@ -33,7 +33,7 @@
   }, () => $virtualizer.takeSnapshot(), (index) => {
     $virtualizer.scrollToIndex(index, { align: "start" });
     $virtualizer.cancelScroll();
-  }));
+  }, () => $virtualizer.measure()));
   const measure: Action<HTMLDivElement> = (node) => {
     $virtualizer.measureElement(node);
     return {

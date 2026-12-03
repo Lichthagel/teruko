@@ -5,7 +5,7 @@ import {
   createRequest,
   useClientHandle,
 } from "@urql/vue";
-import { galleryState } from "client-graphql/gallery";
+import { galleryState, mergeGalleryPage } from "client-graphql/gallery";
 import { Images } from "client-graphql/snippets";
 
 const getRequest = (
@@ -49,64 +49,18 @@ export const useImages = (
   const edges = ref<ImagesResult["images"]["edges"]>(state.edges);
   const hasNextPage = ref(state.hasNextPage);
 
-  let filtersChanged = state.edges.length === 0;
   let disposed = false;
 
   const handleChange = (res: OperationResult<ImagesResult, ImagesArgs>): void => {
     if (res.data) {
-      const usedCursor = res.operation.variables.last
-        ? res.operation.variables.before
-        : res.operation.variables.after;
-
-      const { edges: newEdges, pageInfo } = res.data.images;
-
-      edges.value = ((prevEdges) => {
-        if (newEdges.length > 0) {
-          if (filtersChanged) {
-            filtersChanged = false;
-            return newEdges;
-          }
-
-          if (usedCursor) {
-            const idx = prevEdges.findIndex(
-              edge => edge.cursor === usedCursor,
-            );
-
-            if (idx >= 0) {
-              const previousKept = prevEdges.slice(0, idx + 1);
-              const filteredNewEdges = newEdges.filter(edge => !previousKept.some(prev => prev.node.id === edge.node.id));
-
-              return [
-                ...previousKept,
-                ...filteredNewEdges,
-              ];
-            } else {
-              return newEdges;
-            }
-          } else {
-            const idx = prevEdges.findIndex(
-              image => image.cursor === newEdges.at(-1)?.cursor,
-            );
-
-            return idx === -1
-              ? newEdges
-              : [
-                  ...newEdges,
-                  ...prevEdges.slice(idx + 1),
-                ];
-          }
-        }
-
-        return prevEdges;
-      })(edges.value);
-
-      hasNextPage.value = res.operation.variables.last
-        ? pageInfo.hasPreviousPage
-        : pageInfo.hasNextPage;
+      const { before, after, last } = res.operation.variables;
+      const next = mergeGalleryPage(state, res.data.images, last ? before : after, !!last);
+      state.edges = next.edges;
+      state.hasNextPage = next.hasNextPage;
+      edges.value = next.edges;
+      hasNextPage.value = next.hasNextPage;
     }
 
-    state.edges = edges.value;
-    state.hasNextPage = hasNextPage.value;
     fetching.value = false;
     stale.value = !!res.stale;
     error.value = res.error;

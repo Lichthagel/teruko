@@ -31,7 +31,7 @@ onMounted(() => {
   }, () => virtualizer.value.takeSnapshot(), (index) => {
     virtualizer.value.scrollToIndex(index, { align: "start" });
     virtualizer.value.cancelScroll();
-  });
+  }, () => virtualizer.value.measure());
   onBeforeUnmount(dispose);
 });
 watchEffect(() => {

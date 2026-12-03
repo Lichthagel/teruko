@@ -3,7 +3,7 @@ import type { Component } from "solid-js";
 import { observeWindowOffset, observeWindowRect, Virtualizer, windowScroll } from "@tanstack/virtual-core";
 import styles from "client-css/m/gallery.module.scss";
 import { galleryState, initialGalleryLayout, virtualCardStyle, virtualGalleryOptions, watchGallery } from "client-graphql/gallery";
-import { createEffect, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { useImages } from "../../hooks/useImages";
 import ErrorMessage from "../status/ErrorMessage";
 import { StatusBar } from "../status/StatusBar";
@@ -52,6 +52,10 @@ const Gallery: Component<{
     virtualizerVersion();
     return virtualizer.getVirtualItems();
   };
+  const itemsByKey = createMemo(() => new Map(virtualItems().map(item => [item.key, item])));
+  const visibleKeys = createMemo(() => [
+    ...itemsByKey().keys(),
+  ]);
   const totalSize = () => {
     virtualizerVersion();
     return virtualizer.getTotalSize();
@@ -66,7 +70,7 @@ const Gallery: Component<{
     const dispose = watchGallery(element, state, setLayout, () => virtualizer.takeSnapshot(), (index) => {
       virtualizer.scrollToIndex(index, { align: "start" });
       virtualizer.cancelScroll();
-    });
+    }, virtualizer.measure);
     return () => {
       dispose();
       cleanupVirtualizer();
@@ -91,12 +95,15 @@ const Gallery: Component<{
     <>
 
       <div ref={setGallery} class={styles.gallery} style={{ height: `${totalSize()}px` }} data-gallery data-gallery-count={images().length}>
-        <For each={virtualItems()}>
-          {item => (
-            <div data-index={item.index} ref={element => virtualizer.measureElement(element)} class={styles["virtual-card"]} style={virtualCardStyle(item, layout())}>
-              <ImageCard image={images()[item.index]!} />
-            </div>
-          )}
+        <For each={visibleKeys()}>
+          {(key) => {
+            const item = () => itemsByKey().get(key)!;
+            return (
+              <div data-index={item().index} ref={element => virtualizer.measureElement(element)} class={styles["virtual-card"]} style={virtualCardStyle(item(), layout())}>
+                <ImageCard image={images()[item().index]!} />
+              </div>
+            );
+          }}
         </For>
       </div>
 

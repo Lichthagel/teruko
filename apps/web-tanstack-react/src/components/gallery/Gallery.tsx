@@ -22,7 +22,7 @@ const Gallery: FunctionComponent<{
   useEffect(() => watchGallery(galleryRef.current!, state, setLayout, () => virtualizer.takeSnapshot(), (index) => {
     virtualizer.scrollToIndex(index, { align: "start" });
     virtualizer.cancelScroll();
-  }), [state, virtualizer]);
+  }, virtualizer.measure), [state, virtualizer]);
 
   const lastIndex = virtualizer.getVirtualItems().at(-1)?.index;
   useEffect(() => {

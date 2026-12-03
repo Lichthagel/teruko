@@ -3,6 +3,46 @@ import type { ImageSort } from "models";
 import type { ImagesResult } from "./snippets/index.js";
 
 type Edges = ImagesResult["images"]["edges"];
+
+export const mergeGalleryPage = (
+  previous: Pick<GalleryState, "edges" | "hasNextPage">,
+  { edges, pageInfo }: ImagesResult["images"],
+  cursor: string | null | undefined,
+  backwards: boolean,
+) => {
+  const hasNextPage = backwards ? pageInfo.hasPreviousPage : pageInfo.hasNextPage;
+  if (cursor) {
+    const seen = new Set(previous.edges.map(edge => edge.node.id));
+    const added = edges.filter(edge => !seen.has(edge.node.id));
+    // Pagination uses the last visible edge's cursor. A duplicate-only page
+    // cannot advance it, even if the server advertises more results.
+    return {
+      edges: added.length
+        ? [
+            ...previous.edges,
+            ...added,
+          ]
+        : previous.edges,
+      hasNextPage: hasNextPage && added.length > 0 && added.at(-1)?.cursor !== cursor,
+    };
+  }
+
+  const last = edges.at(-1);
+  const overlap = last
+    ? previous.edges.findIndex(edge => edge.cursor === last.cursor)
+    : -1;
+  const tail = overlap >= 0
+    ? previous.edges.slice(overlap + 1)
+    : [];
+  return {
+    edges: [
+      ...edges,
+      ...tail,
+    ],
+    hasNextPage: tail.length ? previous.hasNextPage : hasNextPage,
+  };
+};
+
 type GalleryState = {
   key: string;
   edges: Edges;
@@ -10,7 +50,7 @@ type GalleryState = {
   offset: number;
   measurements: VirtualItem[];
   width: number;
-  anchor?: { id: number; index: number; top: number };
+  anchor?: { id: number; top: number; fraction: number };
   layout?: ReturnType<typeof galleryLayout>;
 };
 
@@ -53,7 +93,7 @@ export const galleryLayout = (element: HTMLElement) => ({
 
 export const estimateCard = (image: Edges[number]["node"] | undefined, width: number) =>
   image?.width && image.height
-    ? width * image.height / image.width + (image.tags?.some(tag => !tag.slug.startsWith("artist_"))
+    ? Math.max(width * 0.2, Math.min(1500, width * 3, Math.min(width, image.width) * image.height / image.width)) + (image.tags?.some(tag => !tag.slug.startsWith("artist_"))
       ? 28
       : 4)
     : 400;
@@ -71,6 +111,7 @@ export const virtualGalleryOptions = (images: Edges[number]["node"][], state: Ga
   lanes: layout.columns,
   gap: layout.gap,
   overscan: 3,
+  useAnimationFrameWithResizeObserver: true,
   scrollMargin: layout.margin,
   initialOffset: state.offset,
   initialMeasurementsCache: layout.width === 0 || state.width === layout.width
@@ -90,78 +131,113 @@ export const watchGallery = (
   state: GalleryState,
   update: (layout: ReturnType<typeof galleryLayout>) => void,
   snapshot: () => VirtualItem[],
-  jumpToIndex?: (index: number) => void,
+  jumpToIndex: (index: number) => void,
+  invalidateMeasurements: () => void,
 ) => {
-  const previousWidth = state.width;
-  let previous = "";
-  const resize = () => {
-    const layout = galleryLayout(element);
-    const key = JSON.stringify(layout);
-    if (key !== previous) {
-      previous = key;
-      state.layout = layout;
-      update(layout);
-    }
-  };
-  const observer = new ResizeObserver(resize);
-  observer.observe(element);
-  resize();
-  let restoring = true;
+  let current = state.layout;
+  let restoring = false;
+  let frame = 0;
+  let resizeFrame = 0;
+  const columnsChanged = (layout: ReturnType<typeof galleryLayout>) =>
+    current && (current.width !== layout.width || current.columns !== layout.columns);
   const scroll = () => {
-    if (restoring)
+    if (restoring || columnsChanged(galleryLayout(element)))
       return;
     state.offset = window.scrollY;
     const cards = [
       ...element.querySelectorAll<HTMLElement>("[data-index]"),
     ];
-    const anchor = cards.find(card => card.getBoundingClientRect().bottom > 0);
+    const anchor = cards.find((card) => {
+      const rect = card.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < window.innerHeight;
+    });
     if (anchor) {
       const index = Number(anchor.dataset.index);
       const image = state.edges[index]?.node;
       if (!image)
         return;
+      const rect = anchor.getBoundingClientRect();
       state.anchor = {
         id: image.id,
-        index,
-        top: anchor.getBoundingClientRect().top,
+        top: rect.top,
+        fraction: rect.top < 0 && rect.height > 0
+          ? -rect.top / rect.height
+          : 0,
       };
-    }
-  };
-  window.addEventListener("scroll", scroll, { passive: true });
-  // Routers and dynamic measurements can both adjust scroll after the first paint.
-  const offset = state.offset;
-  const anchor = previousWidth && previousWidth !== element.clientWidth
-    ? state.anchor
-    : undefined;
-  if (anchor) {
-    const index = state.edges.findIndex(edge => edge.node.id === anchor.id);
-    if (index >= 0)
-      anchor.index = index;
-  }
-  let remaining = 10;
-  let frame = 0;
-  let jumped = false;
-  const restore = () => {
-    if (anchor && !jumped) {
-      jumped = true;
-      jumpToIndex?.(anchor.index);
-      frame = requestAnimationFrame(restore);
-      return;
-    }
-    const card = anchor && element.querySelector<HTMLElement>(`[data-index="${anchor.index}"]`);
-    const top = card
-      ? window.scrollY + card.getBoundingClientRect().top - anchor!.top
-      : offset;
-    window.scrollTo({ top, behavior: "instant" });
-    if (--remaining > 0) {
-      frame = requestAnimationFrame(restore);
     } else {
-      restoring = false;
-      scroll();
+      state.anchor = undefined;
     }
   };
+  const restore = (reflow: boolean) => {
+    cancelAnimationFrame(frame);
+    restoring = true;
+    const offset = state.offset;
+    const anchor = reflow ? state.anchor : undefined;
+    const index = anchor
+      ? state.edges.findIndex(edge => edge.node.id === anchor.id)
+      : -1;
+    let remaining = 10;
+    const position = () => {
+      const card = index >= 0
+        ? element.querySelector<HTMLElement>(`[data-index="${index}"]`)
+        : null;
+      if (card && anchor) {
+        const rect = card.getBoundingClientRect();
+        const top = anchor.fraction
+          ? -rect.height * anchor.fraction
+          : anchor.top;
+        window.scrollTo({ top: window.scrollY + rect.top - top, behavior: "instant" });
+      } else if (index >= 0) {
+        jumpToIndex(index);
+      } else {
+        window.scrollTo({ top: offset, behavior: "instant" });
+      }
+      // Routers and dynamic measurements can adjust scroll after the first paint.
+      if (--remaining > 0) {
+        frame = requestAnimationFrame(position);
+      } else {
+        restoring = false;
+        scroll();
+      }
+    };
+
+    frame = requestAnimationFrame(() => {
+      if (reflow)
+        invalidateMeasurements();
+      if (index >= 0) {
+        jumpToIndex(index);
+        frame = requestAnimationFrame(position);
+      } else {
+        position();
+      }
+    });
+  };
+  const resize = (initial = false) => {
+    const layout = galleryLayout(element);
+    const reflow = !!columnsChanged(layout);
+    if (!current || reflow || current.margin !== layout.margin || current.gap !== layout.gap) {
+      current = state.layout = layout;
+      update(layout);
+    }
+    if (initial || reflow)
+      restore(reflow);
+  };
+  // Defer layout reads and framework updates until after ResizeObserver delivery;
+  // changing virtualizer measurements in the observer callback can loop.
+  const observer = new ResizeObserver(() => {
+    if (!resizeFrame) {
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        resize();
+      });
+    }
+  });
+  observer.observe(element);
+  resize(true);
+  window.addEventListener("scroll", scroll, { passive: true });
   const interrupt = () => {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(resizeFrame);
     restoring = false;
     scroll();
   };
@@ -169,9 +245,9 @@ export const watchGallery = (
   window.addEventListener("touchstart", interrupt, { passive: true });
   window.addEventListener("keydown", interrupt);
   element.addEventListener("pointerdown", interrupt);
-  frame = requestAnimationFrame(restore);
   return () => {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(resizeFrame);
     observer.disconnect();
     window.removeEventListener("scroll", scroll);
     window.removeEventListener("wheel", interrupt);

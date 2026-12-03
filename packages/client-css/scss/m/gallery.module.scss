@@ -24,6 +24,16 @@
   top: 0;
   left: 0;
   display: flow-root;
+  container-type: inline-size;
+
+  img {
+    // Keep an extreme aspect ratio in one lane from stretching the range
+    // across many offscreen cards in the neighboring lanes.
+    min-height: 20cqw;
+    max-height: 1500px;
+    max-height: min(1500px, 300cqw);
+    object-fit: contain;
+  }
 }
 
 .card {

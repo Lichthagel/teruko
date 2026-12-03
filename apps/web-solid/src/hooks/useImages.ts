@@ -4,7 +4,7 @@ import type { ImageSort } from "models";
 import type { Accessor } from "solid-js";
 import { createRequest } from "@urql/core";
 import { urqlClient } from "client-graphql";
-import { galleryState } from "client-graphql/gallery";
+import { galleryState, mergeGalleryPage } from "client-graphql/gallery";
 import { Images } from "client-graphql/snippets";
 import { createEffect, createMemo, createSignal } from "solid-js";
 
@@ -40,7 +40,6 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
   const state = galleryState(tags(), sort());
   const [edges, setEdges] = createSignal<ImagesResult["images"]["edges"]>(state.edges);
   const [hasNextPage, setHasNextPage] = createSignal(state.hasNextPage);
-  let filtersChanged = state.edges.length === 0;
   let disposed = false;
   let requestId = 0;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -49,57 +48,14 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
 
   const handleResult = (result: OperationResult<ImagesResult, ImagesArgs>) => {
     if (result.data) {
-      const usedCursor = result.operation.variables.last
-        ? result.operation.variables.before
-        : result.operation.variables.after;
-
-      const { edges: newEdges, pageInfo } = result.data.images;
-
-      setEdges((prevEdges) => {
-        if (newEdges.length > 0) {
-          if (filtersChanged) {
-            filtersChanged = false;
-            return newEdges;
-          }
-
-          if (usedCursor) {
-            const idx = prevEdges.findIndex(
-              edge => edge.cursor === usedCursor,
-            );
-
-            if (idx >= 0) {
-              const previousKept = prevEdges.slice(0, idx + 1);
-              const filteredNewEdges = newEdges.filter(edge => !previousKept.some(prev => prev.node.id === edge.node.id));
-
-              return [
-                ...previousKept,
-                ...filteredNewEdges,
-              ];
-            } else {
-              return newEdges;
-            }
-          } else {
-            const idx = prevEdges.findIndex(
-              image => image.cursor === newEdges.at(-1)?.cursor,
-            );
-
-            return idx === -1
-              ? newEdges
-              : [
-                  ...newEdges,
-                  ...prevEdges.slice(idx + 1),
-                ];
-          }
-        }
-
-        return prevEdges;
-      });
-
-      setHasNextPage(result.operation.variables.last ? pageInfo.hasPreviousPage : pageInfo.hasNextPage);
+      const { before, after, last } = result.operation.variables;
+      const next = mergeGalleryPage(state, result.data.images, last ? before : after, !!last);
+      state.edges = next.edges;
+      state.hasNextPage = next.hasNextPage;
+      setEdges(next.edges);
+      setHasNextPage(next.hasNextPage);
     }
 
-    state.edges = edges();
-    state.hasNextPage = hasNextPage();
     setFetching(false);
     setError(result.error);
 

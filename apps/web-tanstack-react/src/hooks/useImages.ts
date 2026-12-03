@@ -1,7 +1,7 @@
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
 import type { ImageSort } from "models";
 import type { CombinedError, OperationResult } from "urql";
-import { galleryState } from "client-graphql/gallery";
+import { galleryState, mergeGalleryPage } from "client-graphql/gallery";
 import { Images } from "client-graphql/snippets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRequest, useClient } from "urql";
@@ -42,7 +42,6 @@ export const useImages = (
   const stateRef = useRef(galleryState(tags, sort));
   const [edges, setEdges] = useState<Edge[]>(stateRef.current.edges);
   const [hasNextPage, setHasNextPage] = useState(stateRef.current.hasNextPage);
-  const filtersChangedRef = useRef(stateRef.current.edges.length === 0);
   const inFlightRef = useRef(false);
   const disposedRef = useRef(false);
 
@@ -53,59 +52,12 @@ export const useImages = (
 
   const handleChange = useCallback((res: OperationResult<ImagesResult, ImagesArgs>): void => {
     if (res.data) {
-      const usedCursor = res.operation.variables.last
-        ? res.operation.variables.before
-        : res.operation.variables.after;
-
-      const { edges: newEdges, pageInfo } = res.data.images;
-
-      const prevEdges = stateRef.current.edges;
-      const merge = (): Edge[] => {
-        if (newEdges.length > 0) {
-          if (filtersChangedRef.current) {
-            filtersChangedRef.current = false;
-            return newEdges;
-          } else if (usedCursor) {
-            const idx = prevEdges.findIndex(edge => edge.cursor === usedCursor);
-
-            if (idx >= 0) {
-              const previousKept = prevEdges.slice(0, idx + 1);
-              const filteredNewEdges = newEdges.filter(edge => !previousKept.some(prev => prev.node.id === edge.node.id));
-
-              return [
-                ...previousKept,
-                ...filteredNewEdges,
-              ];
-            } else {
-              return newEdges;
-            }
-          } else {
-            const idx = prevEdges.findIndex(
-              image => image.cursor === newEdges.at(-1)?.cursor,
-            );
-
-            return idx === -1
-              ? newEdges
-              : [
-                  ...newEdges,
-                  ...prevEdges.slice(idx + 1),
-                ];
-          }
-        }
-        return usedCursor
-          ? prevEdges
-          : [];
-      };
-      const merged = merge();
-      stateRef.current.edges = merged;
-      setEdges(merged);
-
-      stateRef.current.hasNextPage = res.operation.variables.last
-        ? pageInfo.hasPreviousPage
-        : pageInfo.hasNextPage;
-      setHasNextPage(res.operation.variables.last
-        ? pageInfo.hasPreviousPage
-        : pageInfo.hasNextPage);
+      const { before, after, last } = res.operation.variables;
+      const next = mergeGalleryPage(stateRef.current, res.data.images, last ? before : after, !!last);
+      stateRef.current.edges = next.edges;
+      stateRef.current.hasNextPage = next.hasNextPage;
+      setEdges(next.edges);
+      setHasNextPage(next.hasNextPage);
     }
 
     setFetching(false);
@@ -141,8 +93,7 @@ export const useImages = (
     stateRef.current = galleryState(tags, sort);
     setEdges(stateRef.current.edges);
     setHasNextPage(stateRef.current.hasNextPage);
-    filtersChangedRef.current = stateRef.current.edges.length === 0;
-    if (filtersChangedRef.current)
+    if (stateRef.current.edges.length === 0)
       newQuery();
     return () => {
       disposedRef.current = true;
