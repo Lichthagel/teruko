@@ -147,7 +147,7 @@ export const useImages = (
   });
 
   const fetchMore = () => {
-    if (hasNextPage && !error) {
+    if (edges.length && hasNextPage && !error && !fetching) {
       newQuery(edges.at(-1)?.cursor, false);
     }
   };

@@ -1,7 +1,9 @@
 import type { ImageSort } from "models";
 import type { FunctionComponent } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import styles from "client-css/m/gallery.module.scss";
-import { useEffect, useRef } from "react";
+import { estimateCardSize, initialGeometry, observeGallery } from "client-virtual";
+import { useEffect, useRef, useState } from "react";
 import { useImages } from "#/hooks/useImages";
 import ErrorMessage from "../status/ErrorMessage";
 import StatusBar from "../status/StatusBar";
@@ -12,6 +14,28 @@ const Gallery: FunctionComponent<{
   sort: ImageSort;
 }> = ({ tags, sort }) => {
   const result = useImages(tags, sort);
+  const [geometry, setGeometry] = useState(initialGeometry);
+  const galleryRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useWindowVirtualizer<HTMLDivElement>({
+    count: result.images.length,
+    estimateSize: index => estimateCardSize(result.images[index], geometry),
+    getItemKey: index => result.images[index]?.id ?? index,
+    lanes: geometry.columns,
+    gap: geometry.gap,
+    scrollMargin: geometry.scrollMargin,
+    overscan: 3,
+    useAnimationFrameWithResizeObserver: true,
+  });
+
+  useEffect(() => {
+    if (galleryRef.current) {
+      return observeGallery(galleryRef.current, setGeometry);
+    }
+  }, []);
+
+  useEffect(() => {
+    virtualizer.measure();
+  }, [geometry.width, geometry.columns, virtualizer]);
 
   const endDivRef = useRef<HTMLDivElement>(null);
 
@@ -20,7 +44,7 @@ const Gallery: FunctionComponent<{
       if (entries[0] && entries[0].isIntersecting) {
         result.fetchMore();
       }
-    });
+    }, { rootMargin: "500px" });
 
     if (endDivRef.current) {
       observer.observe(endDivRef.current);
@@ -35,9 +59,27 @@ const Gallery: FunctionComponent<{
     <>
       {result.images && (
         <>
-          <div className={styles.gallery}>
-            {result.images.map(image => (
-              <ImageCard key={image.id} image={image} />
+          <div
+            className={styles.gallery}
+            ref={galleryRef}
+            style={{
+              height: virtualizer.getTotalSize(),
+            }}
+          >
+            {virtualizer.getVirtualItems().map(item => (
+              <div
+                key={item.key}
+                className={styles["virtual-item"]}
+                data-index={item.index}
+                ref={virtualizer.measureElement}
+                style={{
+                  width: `calc(${100 / geometry.columns}% - ${geometry.gap * (geometry.columns - 1) / geometry.columns}px)`,
+                  left: `calc(${item.lane * 100 / geometry.columns}% + ${item.lane * geometry.gap / geometry.columns}px)`,
+                  transform: `translateY(${item.start - geometry.scrollMargin}px)`,
+                }}
+              >
+                <ImageCard image={result.images[item.index]!} />
+              </div>
             ))}
           </div>
           <div className={styles.sentinel} ref={endDivRef}></div>

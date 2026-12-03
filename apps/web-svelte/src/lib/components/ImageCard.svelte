@@ -2,7 +2,6 @@
   import type { ImageExt } from "models";
   import { resolve } from "$app/paths";
   import styles from "client-css/m/gallery.module.scss";
-  import { fly } from "svelte/transition";
   import { filters } from "#lib/filters.svelte.js";
 
   type Props = {
@@ -16,7 +15,7 @@
   };
 </script>
 
-<div class={styles.card} in:fly={{ y: 200 }}>
+<div class={styles.card}>
   <a href={resolve(`/[id]`, { id: `${image.id}` })}>
     <div class={styles["image-container"]}>
       <img

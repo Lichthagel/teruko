@@ -1,6 +1,98 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("gallery", () => {
+  test("virtualizes paginated masonry and reflows on resize", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
+
+    let pagesFetched = 0;
+    await page.route(/\/img\/image-(\d+)\.jpg$/, async (route) => {
+      const id = Number(route.request().url().match(/image-(\d+)/)?.[1]);
+      const height = id % 2
+        ? 300
+        : 500;
+      await route.fulfill({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${height}"></svg>` });
+    });
+    await page.route(/\/graphql(?:\?|$)/, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const body = request.method() === "POST"
+        ? request.postDataJSON()
+        : undefined;
+      const operation = body?.operationName ?? url.searchParams.get("operationName");
+      if (operation !== "Images") {
+        await route.continue();
+        return;
+      }
+      const variables = body?.variables ?? JSON.parse(url.searchParams.get("variables") ?? "{}");
+      const start = Number(variables.after ?? 0);
+      pagesFetched++;
+      const edges = Array.from({ length: 20 }, (_, index) => {
+        const id = start + index + 1;
+        return {
+          __typename: "ImageEdge",
+          cursor: String(id),
+          node: {
+            __typename: "Image",
+            id,
+            title: `Image ${id}`,
+            filename: `image-${id}.jpg`,
+            source: null,
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z",
+            width: 400,
+            height: id % 2
+              ? 300
+              : 500,
+            tags: [],
+          },
+        };
+      });
+      await route.fulfill({
+        json: {
+          data: {
+            images: {
+              __typename: "ImageConnection",
+              edges,
+              pageInfo: {
+                __typename: "PageInfo",
+                startCursor: String(start + 1),
+                endCursor: String(start + 20),
+                hasPreviousPage: start > 0,
+                hasNextPage: start + 20 < 120,
+              },
+            },
+          },
+        },
+      });
+    });
+    await page.goto("/");
+    const cards = page.locator("[data-index]:has(a img)");
+    await expect(cards.first()).toBeVisible();
+    await expect.poll(async () => {
+      const boxes = await cards.evaluateAll(elements => elements.slice(0, 2).map(element => element.getBoundingClientRect().toJSON()));
+      return boxes.length === 2 && boxes[1]!.left >= boxes[0]!.right;
+    }).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      const previous = pagesFetched;
+      await expect.poll(() => page.locator("[class*='sentinel']").evaluate(element => element.getBoundingClientRect().top - window.innerHeight)).toBeGreaterThan(500);
+      await expect.poll(async () => {
+        await page.locator("[class*='sentinel']").scrollIntoViewIfNeeded();
+        return pagesFetched;
+      }).toBeGreaterThan(previous);
+    }
+    await expect.poll(async () => Number(await cards.first().getAttribute("data-index"))).toBeGreaterThan(0);
+    expect(await cards.count()).toBeLessThan(40);
+    await page.setViewportSize({ width: 600, height: 800 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => {
+      const boxes = await cards.evaluateAll(elements => elements.slice(0, 3).map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, top: rect.top, bottom: rect.bottom };
+      }));
+      return boxes.length >= 2 && Math.abs(boxes[0]!.left - boxes[1]!.left) < 1 && boxes[1]!.top >= boxes[0]!.bottom - 1;
+    }).toBe(true);
+  });
+
   test("renders navigation and image cards", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
     await page.goto("/");

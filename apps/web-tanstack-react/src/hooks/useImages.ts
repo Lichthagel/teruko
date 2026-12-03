@@ -100,7 +100,6 @@ export const useImages = (
   }, []);
 
   const newQuery = useCallback((cursor?: string, refresh = false) => {
-    // eslint-disable-next-line react/set-state-in-effect
     setFetching(true);
 
     client
@@ -116,14 +115,21 @@ export const useImages = (
 
   useEffect(() => {
     filtersChangedRef.current = true;
+    // eslint-disable-next-line react/set-state-in-effect
     newQuery();
   }, [newQuery]);
 
   const fetchMore = useCallback(() => {
-    if (hasNextPage && !error) {
+    if (edges.length && hasNextPage && !error && !fetching) {
       newQuery(edges.at(-1)?.cursor, false);
     }
-  }, [edges, error, hasNextPage, newQuery]);
+  }, [
+    edges,
+    error,
+    fetching,
+    hasNextPage,
+    newQuery,
+  ]);
 
   return { fetching, error, images, fetchMore };
 };

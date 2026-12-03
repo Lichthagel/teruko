@@ -1,22 +1,13 @@
 @use "../variables";
 
 .gallery {
-  display: grid;
-  display: grid-lanes;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: variables.$gap;
+  position: relative;
+}
 
-  @media (width >= (variables.$size-md)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (width >= (variables.$size-xl)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @media (width >= (variables.$size-xxl)) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.virtual-item {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
 .card {
@@ -79,10 +70,4 @@
 
 .sentinel {
   min-height: 1px;
-}
-
-@supports not (display: grid-lanes) {
-  .gallery {
-    align-items: start;
-  }
 }
