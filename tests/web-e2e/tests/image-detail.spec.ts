@@ -20,9 +20,11 @@ test.describe("image detail", () => {
   test("filters the gallery from a tag chip", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
     await page.goto("/");
-    const unfilteredCards = page.locator("a:has(img[src^='/img/'])");
+    const unfilteredCards = page.locator("[data-index]:has(a img[src^='/img/'])");
     await expect(unfilteredCards.first()).toBeVisible();
-    const unfilteredCount = await unfilteredCards.count();
+    await expect.poll(() => unfilteredCards.evaluateAll((cards, tag) => cards.some(card =>
+      !Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag),
+    ), seededImage.filterTag)).toBe(true);
 
     await page.goto(`/${seededImage.id}`);
     await page.getByRole("button", { name: seededImage.filterTag }).evaluate((button) => {
@@ -30,9 +32,10 @@ test.describe("image detail", () => {
     });
 
     await expect(page).toHaveURL(/\/$/);
-    const filteredCards = page.locator("a:has(img[src^='/img/'])");
+    const filteredCards = page.locator("[data-index]:has(a img[src^='/img/'])");
     await expect(filteredCards.first()).toBeVisible();
-    expect(await filteredCards.count()).toBeGreaterThan(0);
-    expect(await filteredCards.count()).toBeLessThan(unfilteredCount);
+    await expect.poll(() => filteredCards.evaluateAll((cards, tag) => cards.length > 0 && cards.every(card =>
+      Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag),
+    ), seededImage.filterTag)).toBe(true);
   });
 });
