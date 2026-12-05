@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { ImagesResult } from "client-graphql/snippets";
 import { DownloadIcon } from "@lucide/vue";
-import { useClientHandle, useQuery } from "@urql/vue";
+import { createRequest, useClientHandle, useQuery } from "@urql/vue";
 import styles from "client-css/m/imagepage.module.scss";
-import { createImageNavigation } from "client-graphql/gallery-navigation";
-import { Image } from "client-graphql/snippets";
+import { Image, Images } from "client-graphql/snippets";
+import { createImageNavigation } from "client-virtual";
 
 definePageMeta({
   scrollToTop: (to, from) => to.name !== from.name,
@@ -11,7 +12,40 @@ definePageMeta({
 
 const route = useRoute();
 const { client } = useClientHandle();
-const navigation = createImageNavigation(client, () => Number(route.params.id), id => navigateTo(`/${id}`));
+type Edge = ImagesResult["images"]["edges"][number];
+const navigation = createImageNavigation<Edge>(
+  () => Number(route.params.id),
+  id => navigateTo(`/${id}`),
+  async ({ tags, sort, page }) => {
+    const cursor = page.edges.at(-1)?.cursor;
+    if (!cursor) {
+      throw new Error("Unable to load the next image.");
+    }
+    const oldest = sort === "OLDEST";
+    const result = await client.executeQuery(createRequest(Images, {
+      tags,
+      after: oldest ? null : cursor,
+      before: oldest ? cursor : null,
+      first: oldest ? null : 20,
+      last: oldest ? 20 : null,
+      random: sort === "RANDOM",
+    }), {
+      requestPolicy: sort === "RANDOM"
+        ? "network-only"
+        : "cache-first",
+    }).toPromise();
+    if (result.error) {
+      throw result.error;
+    }
+    if (!result.data) {
+      throw new Error("Unable to load the next image.");
+    }
+    return {
+      edges: result.data.images.edges,
+      hasNextPage: oldest ? result.data.images.pageInfo.hasPreviousPage : result.data.images.pageInfo.hasNextPage,
+    };
+  },
+);
 const progress = shallowRef(navigation.getSnapshot());
 const navigationState = computed(() => navigation.getState(progress.value));
 let unsubscribe: (() => void) | undefined;

@@ -1,11 +1,13 @@
 import type { JSX } from "@solidjs/web";
+import type { ImagesResult } from "client-graphql/snippets";
 import { Download } from "@lucide/solid";
 import { Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
+import { createRequest } from "@urql/core";
 import styles from "client-css/m/imagepage.module.scss";
 import { urqlClient } from "client-graphql";
-import { createImageNavigation } from "client-graphql/gallery-navigation";
-import { Image } from "client-graphql/snippets";
+import { Image, Images } from "client-graphql/snippets";
+import { createImageNavigation } from "client-virtual";
 import { createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import TagChip from "../components/TagChip";
 import { useQuery } from "../hooks/useQuery";
@@ -13,7 +15,40 @@ import { useQuery } from "../hooks/useQuery";
 export default () => {
   const params = useParams();
   const navigate = useNavigate();
-  const navigation = createImageNavigation(urqlClient, () => Number(params.id), id => navigate(`/${id}`, { scroll: false }));
+  type Edge = ImagesResult["images"]["edges"][number];
+  const navigation = createImageNavigation<Edge>(
+    () => Number(params.id),
+    id => navigate(`/${id}`, { scroll: false }),
+    async ({ tags, sort, page }) => {
+      const cursor = page.edges.at(-1)?.cursor;
+      if (!cursor) {
+        throw new Error("Unable to load the next image.");
+      }
+      const oldest = sort === "OLDEST";
+      const result = await urqlClient.executeQuery(createRequest(Images, {
+        tags,
+        after: oldest ? null : cursor,
+        before: oldest ? cursor : null,
+        first: oldest ? null : 20,
+        last: oldest ? 20 : null,
+        random: sort === "RANDOM",
+      }), {
+        requestPolicy: sort === "RANDOM"
+          ? "network-only"
+          : "cache-first",
+      }).toPromise();
+      if (result.error) {
+        throw result.error;
+      }
+      if (!result.data) {
+        throw new Error("Unable to load the next image.");
+      }
+      return {
+        edges: result.data.images.edges,
+        hasNextPage: oldest ? result.data.images.pageInfo.hasPreviousPage : result.data.images.pageInfo.hasNextPage,
+      };
+    },
+  );
   const [progress, setProgress] = createSignal(navigation.getSnapshot());
   const navigationState = createMemo(() => navigation.getState(progress()));
   const unsubscribe = typeof window !== "undefined"

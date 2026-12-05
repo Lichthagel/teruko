@@ -1,22 +1,56 @@
 <script lang="ts">
+  import type { ImagesResult } from "client-graphql/snippets";
   import type { EventHandler } from "svelte/elements";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { Download } from "@lucide/svelte";
-  import { getContextClient, queryStore } from "@urql/svelte";
+  import { createRequest, getContextClient, queryStore } from "@urql/svelte";
   import styles from "client-css/m/imagepage.module.scss";
-  import { createImageNavigation } from "client-graphql/gallery-navigation";
-  import { Image } from "client-graphql/snippets";
+  import { Image, Images } from "client-graphql/snippets";
+  import { createImageNavigation } from "client-virtual";
   import { onMount } from "svelte";
   import ErrorMessage from "#lib/components/status/ErrorMessage.svelte";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
   import TagChip from "#lib/components/TagChip.svelte";
 
   const client = getContextClient();
-  const navigation = createImageNavigation(client, () => Number(page.params.id), id => goto(resolve("/[id]", {
-    id: String(id),
-  }), { reset: false }));
+  type Edge = ImagesResult["images"]["edges"][number];
+  const navigation = createImageNavigation<Edge>(
+    () => Number(page.params.id),
+    id => goto(resolve("/[id]", {
+      id: String(id),
+    }), { reset: false }),
+    async ({ tags, sort, page: galleryPage }) => {
+      const cursor = galleryPage.edges.at(-1)?.cursor;
+      if (!cursor) {
+        throw new Error("Unable to load the next image.");
+      }
+      const oldest = sort === "OLDEST";
+      const result = await client.executeQuery(createRequest(Images, {
+        tags,
+        after: oldest ? null : cursor,
+        before: oldest ? cursor : null,
+        first: oldest ? null : 20,
+        last: oldest ? 20 : null,
+        random: sort === "RANDOM",
+      }), {
+        requestPolicy: sort === "RANDOM"
+          ? "network-only"
+          : "cache-first",
+      }).toPromise();
+      if (result.error) {
+        throw result.error;
+      }
+      if (!result.data) {
+        throw new Error("Unable to load the next image.");
+      }
+      return {
+        edges: result.data.images.edges,
+        hasNextPage: oldest ? result.data.images.pageInfo.hasPreviousPage : result.data.images.pageInfo.hasNextPage,
+      };
+    },
+  );
   let progress = $state(navigation.getSnapshot());
   const navigationState = $derived(navigation.getState(progress));
   onMount(() => {

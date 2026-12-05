@@ -14,10 +14,6 @@
     "./snippets": {
       "types": "./dist/snippets/index.d.ts",
       "default": "./dist/snippets/index.js"
-    },
-    "./gallery-navigation": {
-      "types": "./dist/galleryNavigation.d.ts",
-      "default": "./dist/galleryNavigation.js"
     }
   },
   "scripts": {
@@ -28,8 +24,7 @@
   },
   "dependencies": {
     "@urql/core": "catalog:",
-    "@urql/exchange-graphcache": "catalog:",
-    "client-virtual": "workspace:*"
+    "@urql/exchange-graphcache": "catalog:"
   },
   "devDependencies": {
     "@typescript/native": "catalog:",

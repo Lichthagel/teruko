@@ -1,6 +1,8 @@
 import type { VirtualItem } from "@tanstack/virtual-core";
 import { observeWindowOffset, observeWindowRect, Virtualizer, windowScroll } from "@tanstack/virtual-core";
 
+export { createImageNavigation } from "./navigation.js";
+export type { ImageNavigationSnapshot } from "./navigation.js";
 export { isNearGalleryEnd, mergeGalleryPage } from "./page.js";
 export type { Page } from "./page.js";
 export { captureGalleryAnchor, hasGallerySnapshot, readActiveGallery, readGallery, restoreGalleryScroll, saveGallery, updateActiveGallery } from "./scroll.js";

@@ -1,23 +1,24 @@
-import type { Client } from "@urql/core";
-import type { ImagesResult } from "./snippets/index.js";
-import { mergeGalleryPage, readActiveGallery, updateActiveGallery } from "client-virtual";
-import { Images } from "./snippets/index.js";
+import type { Page } from "./page.js";
+import { mergeGalleryPage } from "./page.js";
+import { readActiveGallery, updateActiveGallery } from "./scroll.js";
 
-type Edge = ImagesResult["images"]["edges"][number];
+type GalleryEdge = { cursor: string; node: { id: string | number } };
+type ActiveGallery<T> = { tags: readonly string[]; sort: string; page: Page<T> };
+type GalleryPage<T> = { edges: T[]; hasNextPage: boolean };
 
 export type ImageNavigationSnapshot = { loading: boolean; error: string };
 
-export const createImageNavigation = (
-  client: Client,
+export const createImageNavigation = <T extends GalleryEdge>(
   getId: () => number,
   navigate: (id: number) => unknown,
+  loadNextPage: (gallery: ActiveGallery<T>) => Promise<GalleryPage<T>>,
 ) => {
   let disposed = false;
   let generation = 0;
   let snapshot: ImageNavigationSnapshot = { loading: false, error: "" };
   const listeners = new Set<() => void>();
-  const getGallery = () => readActiveGallery<Edge>();
-  const getPosition = (edges: Edge[]) => edges.findIndex(edge => Number(edge.node.id) === getId());
+  const getGallery = () => readActiveGallery<T>();
+  const getPosition = (edges: T[]) => edges.findIndex(edge => Number(edge.node.id) === getId());
   const publish = (next: ImageNavigationSnapshot) => {
     snapshot = next;
     for (const listener of listeners) {
@@ -57,40 +58,15 @@ export const createImageNavigation = (
     let page = gallery.page;
     try {
       if (target >= page.edges.length) {
-        const oldest = gallery.sort === "OLDEST";
         const cursor = page.edges.at(-1)?.cursor;
         if (!cursor) {
           throw new Error("Unable to load the next image.");
         }
-        const result = await client.query(Images, {
-          tags: gallery.tags,
-          after: oldest ? null : cursor,
-          before: oldest ? cursor : null,
-          first: oldest ? null : 20,
-          last: oldest ? 20 : null,
-          random: gallery.sort === "RANDOM",
-        }, {
-          requestPolicy: gallery.sort === "RANDOM"
-            ? "network-only"
-            : "cache-first",
-        }).toPromise();
+        const nextPage = await loadNextPage(gallery);
         if (!active() || currentId !== getId()) {
           return;
         }
-        if (result.error) {
-          throw result.error;
-        }
-        if (!result.data) {
-          throw new Error("Unable to load the next image.");
-        }
-
-        const { edges, pageInfo } = result.data.images;
-        page = mergeGalleryPage(
-          page,
-          edges,
-          oldest ? pageInfo.hasPreviousPage : pageInfo.hasNextPage,
-          cursor,
-        );
+        page = mergeGalleryPage(page, nextPage.edges, nextPage.hasNextPage, cursor);
         updateActiveGallery(page);
         if (target >= page.edges.length) {
           throw new Error("No new images returned. Try again.");
@@ -100,7 +76,12 @@ export const createImageNavigation = (
       const image = page.edges[target]?.node;
       if (image && active() && currentId === getId()) {
         updateActiveGallery(page, image.id);
-        await navigate(Number(image.id));
+        try {
+          await navigate(Number(image.id));
+        } catch (error) {
+          updateActiveGallery(page, currentId);
+          throw error;
+        }
       }
     } catch {
       if (active()) {
