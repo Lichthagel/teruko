@@ -101,13 +101,24 @@ export default () => {
         <Show when={navigationState().canPrevious}>
           <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick={() => void navigation.previous()}><ChevronLeft /></button>
         </Show>
-        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState().canNext} onClick={() => void navigation.next()}>
-          <Show when={image()}>
-            {current => (
-              <img alt={current().title ?? current().filename} class={styles.image} height={current().height} onLoad={scroll} src={`/img/${current().filename}`} width={current().width} />
-            )}
-          </Show>
-        </button>
+        <Show
+          when={navigationState().canNext}
+          fallback={(
+            <Show when={image()}>
+              {current => (
+                <img alt={current().title ?? current().filename} class={styles.image} height={current().height} onLoad={scroll} src={`/img/${current().filename}`} width={current().width} />
+              )}
+            </Show>
+          )}
+        >
+          <button type="button" aria-label="Next image" data-direction="next" onClick={() => void navigation.next()}>
+            <Show when={image()}>
+              {current => (
+                <img alt={current().title ?? current().filename} class={styles.image} height={current().height} onLoad={scroll} src={`/img/${current().filename}`} width={current().width} />
+              )}
+            </Show>
+          </button>
+        </Show>
         <Show when={navigationState().canNext}>
           <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick={() => void navigation.next()}><ChevronRight /></button>
         </Show>

@@ -198,7 +198,8 @@ test.describe("image detail", () => {
     const viewer = page.locator("[data-image-id][aria-busy]");
     await expect(viewer.locator("img")).toBeVisible();
     await expect(viewer.locator("button[data-side-control]")).toHaveCount(0);
-    await expect(viewer.locator("button[data-direction='next']")).toBeDisabled();
+    await expect(viewer.locator("button[data-direction='next']")).toHaveCount(0);
+    await viewer.locator("img").click();
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(new RegExp(`/${seededImage.id}$`));
   });

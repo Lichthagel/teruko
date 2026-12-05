@@ -89,16 +89,29 @@ const ImagePage = () => {
     <div>
       <div className={styles.viewer} data-image-id={image.id} aria-busy={navigationState.loading}>
         {navigationState.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick={() => void navigation.previous()}><ChevronLeft /></button>}
-        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onClick={() => void navigation.next()}>
-          <img
-            alt={image.title ?? image.filename}
-            className={styles.image}
-            height={image.height}
-            onLoad={scroll}
-            src={`/img/${image.filename}`}
-            width={image.width}
-          />
-        </button>
+        {navigationState.canNext
+          ? (
+              <button type="button" aria-label="Next image" data-direction="next" onClick={() => void navigation.next()}>
+                <img
+                  alt={image.title ?? image.filename}
+                  className={styles.image}
+                  height={image.height}
+                  onLoad={scroll}
+                  src={`/img/${image.filename}`}
+                  width={image.width}
+                />
+              </button>
+            )
+          : (
+              <img
+                alt={image.title ?? image.filename}
+                className={styles.image}
+                height={image.height}
+                onLoad={scroll}
+                src={`/img/${image.filename}`}
+                width={image.width}
+              />
+            )}
         {navigationState.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick={() => void navigation.next()}><ChevronRight /></button>}
         <span role="status">{navigationState.error}</span>
       </div>
