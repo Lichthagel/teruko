@@ -4,7 +4,7 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { Download } from "@lucide/svelte";
+  import { ChevronLeft, ChevronRight, Download } from "@lucide/svelte";
   import { createRequest, getContextClient, queryStore } from "@urql/svelte";
   import styles from "client-css/m/imagepage.module.scss";
   import { Image, Images } from "client-graphql/snippets";
@@ -90,7 +90,7 @@
 <svelte:window onkeydown={navigation.keydown} />
 
 <div class={styles.viewer} data-image-id={image?.id} aria-busy={navigationState.loading}>
-  <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState.canPrevious} onclick={() => void navigation.previous()}>&lt;</button>
+  <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState.canPrevious} onclick={() => void navigation.previous()}><ChevronLeft /></button>
   <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onclick={() => void navigation.next()}>
     {#if image}
       <img
@@ -103,7 +103,7 @@
       />
     {/if}
   </button>
-  <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onclick={() => void navigation.next()}>&gt;</button>
+  <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onclick={() => void navigation.next()}><ChevronRight /></button>
   <span role="status">{navigationState.error}</span>
 </div>
 

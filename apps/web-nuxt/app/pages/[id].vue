@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImagesResult } from "client-graphql/snippets";
-import { DownloadIcon } from "@lucide/vue";
+import { ChevronLeft, ChevronRight, DownloadIcon } from "@lucide/vue";
 import { createRequest, useClientHandle, useQuery } from "@urql/vue";
 import styles from "client-css/m/imagepage.module.scss";
 import { Image, Images } from "client-graphql/snippets";
@@ -100,13 +100,13 @@ useHead({
   <div>
     <div :class="styles.viewer" :data-image-id="data?.image?.id" :aria-busy="navigationState.loading">
       <button type="button" aria-label="Previous image" data-direction="previous" :disabled="!navigationState.canPrevious" @click="navigation.previous()">
-        &lt;
+        <ChevronLeft />
       </button>
       <button type="button" aria-label="Next image" data-direction="next" :disabled="!navigationState.canNext" @click="navigation.next()">
         <img v-if="data?.image" :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
       </button>
       <button type="button" aria-label="Next image" data-direction="next" :disabled="!navigationState.canNext" @click="navigation.next()">
-        &gt;
+        <ChevronRight />
       </button>
       <span role="status">{{ navigationState.error }}</span>
     </div>

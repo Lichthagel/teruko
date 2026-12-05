@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { ImagesResult } from "client-graphql/snippets";
-import { Download } from "@lucide/solid";
+import { ChevronLeft, ChevronRight, Download } from "@lucide/solid";
 import { Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createRequest } from "@urql/core";
@@ -98,7 +98,7 @@ export default () => {
           ? "true"
           : "false"}
       >
-        <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState().canPrevious} onClick={() => void navigation.previous()}>&lt;</button>
+        <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState().canPrevious} onClick={() => void navigation.previous()}><ChevronLeft /></button>
         <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState().canNext} onClick={() => void navigation.next()}>
           <Show when={image()}>
             {current => (
@@ -106,7 +106,7 @@ export default () => {
             )}
           </Show>
         </button>
-        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState().canNext} onClick={() => void navigation.next()}>&gt;</button>
+        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState().canNext} onClick={() => void navigation.next()}><ChevronRight /></button>
         <span role="status">{navigationState().error}</span>
       </div>
 

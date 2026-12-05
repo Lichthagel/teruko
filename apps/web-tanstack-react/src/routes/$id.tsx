@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import styles from "client-css/m/imagepage.module.scss";
 import { Image, Images } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
-import { Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createRequest, useClient, useQuery } from "urql";
 import TagChip from "#/components/TagChip";
@@ -88,7 +88,7 @@ const ImagePage = () => {
   return (
     <div>
       <div className={styles.viewer} data-image-id={image.id} aria-busy={navigationState.loading}>
-        <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState.canPrevious} onClick={() => void navigation.previous()}>&lt;</button>
+        <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState.canPrevious} onClick={() => void navigation.previous()}><ChevronLeft /></button>
         <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onClick={() => void navigation.next()}>
           <img
             alt={image.title ?? image.filename}
@@ -99,7 +99,7 @@ const ImagePage = () => {
             width={image.width}
           />
         </button>
-        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onClick={() => void navigation.next()}>&gt;</button>
+        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onClick={() => void navigation.next()}><ChevronRight /></button>
         <span role="status">{navigationState.error}</span>
       </div>
 
