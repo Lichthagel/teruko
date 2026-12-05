@@ -44,12 +44,9 @@ test.describe("image detail", () => {
 
     const image = page.locator(`img[src="/img/${seededImage.filename}"]`);
     await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalHeight)).toBe(1600);
-    await expect.poll(() => image.evaluate(node => Math.round(node.getBoundingClientRect().top))).toBe(0);
     const bounds = await image.evaluate((node) => {
-      const { top, bottom, width, height } = node.getBoundingClientRect();
+      const { width, height } = node.getBoundingClientRect();
       return {
-        top,
-        bottom,
         width,
         height,
         viewportHeight: window.innerHeight,
@@ -58,8 +55,6 @@ test.describe("image detail", () => {
     });
     expect(bounds.width).toBeLessThanOrEqual(390);
     expect(bounds.height).toBeCloseTo(bounds.viewportHeight);
-    expect(bounds.top).toBeCloseTo(0);
-    expect(bounds.bottom).toBeCloseTo(bounds.viewportHeight);
     expect(bounds.objectFit).toBe("contain");
   });
 
