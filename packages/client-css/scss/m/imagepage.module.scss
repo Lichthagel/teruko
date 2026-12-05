@@ -1,12 +1,12 @@
 @use "../variables";
 
 .viewer {
-  position: relative;
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
 
-  button {
+  > button {
+    grid-area: 1 / 1;
     min-height: 44px;
     border: 0;
     padding: 0;
@@ -25,16 +25,30 @@
   }
 
   > button:first-child,
-  > button:nth-child(3) {
-    font-size: 2rem;
+  > button:last-of-type {
+    z-index: 1;
+    display: grid;
+    width: 44px;
+    margin-inline: variables.$size-1;
+    place-items: center;
+    border-radius: variables.$radius;
+    background: var(--base);
+    color: var(--text);
 
     &:disabled {
       opacity: .25;
     }
   }
 
+  > button:first-child {
+    justify-self: start;
+  }
+
+  > button:last-of-type {
+    justify-self: end;
+  }
+
   > [role="status"] {
-    grid-column: 1 / -1;
     text-align: center;
   }
 }

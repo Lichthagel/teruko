@@ -187,12 +187,17 @@ test.describe("image detail", () => {
   });
 
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
     await page.route("**/img/*", route => route.fulfill({
       contentType: "image/svg+xml",
       body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
     }));
     await page.goto(`/${seededImage.id}`);
     await expect(page.locator("h1")).toHaveText(seededImage.title);
+    const viewer = page.locator("[data-image-id][aria-busy]");
+    await expect.poll(() => viewer.locator("img").evaluate(image =>
+      image.getBoundingClientRect().width - image.closest("[data-image-id]")!.getBoundingClientRect().width,
+    )).toBeCloseTo(0);
     await expect(page.getByRole("button", { name: "Previous image", exact: true })).toBeDisabled();
     await expect(page.locator("button[data-direction='next']").last()).toBeDisabled();
     await page.keyboard.press("ArrowRight");
