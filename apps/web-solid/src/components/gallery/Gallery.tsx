@@ -29,7 +29,7 @@ const Gallery: Component = () => {
     if (element && saved) {
       const index = images().findIndex(image => String(image.id) === saved.id);
       if (index >= 0) {
-        return restoreGalleryScroll(virtualizer, index);
+        return restoreGalleryScroll(virtualizer, index, saved.top);
       }
     }
   });

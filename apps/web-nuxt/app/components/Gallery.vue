@@ -37,7 +37,7 @@ const virtualizer = useWindowVirtualizer<HTMLElement>(computed(() => ({
   overscan: 3,
   useAnimationFrameWithResizeObserver: true,
 })));
-watch(() => [geometry.value.width, geometry.value.columns], () => virtualizer.value.measure());
+watch(() => [geometry.value.width, geometry.value.columns, geometry.value.gap], () => virtualizer.value.measure());
 onMounted(() => {
   if (gallery.value) {
     const cleanup = observeGallery(gallery.value, value => geometry.value = value);
@@ -46,7 +46,7 @@ onMounted(() => {
       ? images.value.findIndex(image => String(image.id) === anchor.id)
       : -1;
     if (anchor && index >= 0) {
-      onUnmounted(restoreGalleryScroll(virtualizer.value, index));
+      onUnmounted(restoreGalleryScroll(virtualizer.value, index, anchor.top));
     }
   }
 });

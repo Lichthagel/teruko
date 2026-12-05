@@ -59,11 +59,54 @@ export const hasGallerySnapshot = () =>
 export const restoreGalleryScroll = (
   virtualizer: Pick<Virtualizer<Window, HTMLElement>, "scrollToIndex" | "cancelScroll">,
   index: number,
+  anchorTop: number,
 ) => {
-  // Let the framework commit the gallery height before TanStack clamps the target offset.
-  const frame = requestAnimationFrame(() => virtualizer.scrollToIndex(index, { align: "start", behavior: "instant" }));
-  return () => {
+  let frame = 0;
+  let remaining = 6;
+  let active = true;
+  const release = () => {
+    window.removeEventListener("wheel", cancel);
+    window.removeEventListener("touchstart", cancel);
+    window.removeEventListener("keydown", cancel);
+    window.removeEventListener("pointerdown", cancel);
+  };
+  const finish = () => {
+    active = false;
+    release();
+  };
+  const cancel = () => {
+    if (!active) {
+      return;
+    }
+    active = false;
     cancelAnimationFrame(frame);
     virtualizer.cancelScroll();
+    release();
   };
+  const restore = () => {
+    frame = requestAnimationFrame(() => {
+      if (!active) {
+        return;
+      }
+      if (remaining === 6) {
+        // Let the framework commit the gallery height before TanStack clamps the target offset.
+        virtualizer.scrollToIndex(index, { align: "start", behavior: "instant" });
+      }
+      const card = document.querySelector<HTMLElement>(`[data-gallery] [data-index="${index}"]`);
+      if (card) {
+        window.scrollTo({ top: window.scrollY + card.getBoundingClientRect().top - anchorTop, behavior: "instant" });
+      }
+      if (--remaining > 0) {
+        restore();
+      } else {
+        finish();
+      }
+    });
+  };
+  window.addEventListener("wheel", cancel, { passive: true });
+  window.addEventListener("touchstart", cancel, { passive: true });
+  window.addEventListener("keydown", cancel);
+  window.addEventListener("pointerdown", cancel);
+  restore();
+  return cancel;
 };

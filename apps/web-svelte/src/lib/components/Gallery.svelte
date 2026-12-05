@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { ImageSort } from "models";
   import type { Action } from "svelte/action";
+  import { afterNavigate, disableScrollHandling } from "$app/navigation";
   import { createWindowVirtualizer } from "@tanstack/svelte-virtual";
   import styles from "client-css/m/gallery.module.scss";
-  import { captureGalleryAnchor, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
-  import { untrack } from "svelte";
+  import { captureGalleryAnchor, cardMeasurementsChanged, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, readGallery, restoreGalleryScroll } from "client-virtual";
+  import { onMount, untrack } from "svelte";
   import { get } from "svelte/store";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
   import { useImages } from "#lib/images.svelte.js";
@@ -19,7 +20,19 @@
   const { tags = [], sort = "NEWEST" }: Props = $props();
 
   const result = useImages(() => tags, () => sort);
+  let navigationComplete = $state(false);
+  onMount(() => {
+    // Let the gallery restore its card instead of applying the previous layout's pixel offset.
+    if (readGallery(tags, sort)) {
+      disableScrollHandling();
+    }
+  });
+  afterNavigate(() => {
+    navigationComplete = true;
+  });
+
   let geometry = $state(initialGeometry);
+  let previousGeometry = initialGeometry;
   const virtualizer = createWindowVirtualizer<HTMLElement>({
     count: 0,
     estimateSize: () => 300,
@@ -28,26 +41,28 @@
     const images = result.images;
     const current = geometry;
     const scrollPaddingStart = result.anchor?.top ?? 0;
-    untrack(() => get(virtualizer).setOptions({
-      count: images.length,
-      estimateSize: index => estimateCardSize(images[index], current),
-      getItemKey: index => images[index]?.id ?? index,
-      lanes: current.columns,
-      gap: current.gap,
-      scrollMargin: current.scrollMargin,
-      scrollPaddingStart,
-      overscan: 3,
-      useAnimationFrameWithResizeObserver: true,
-    }));
+    untrack(() => {
+      const instance = get(virtualizer);
+      instance.setOptions({
+        count: images.length,
+        estimateSize: index => estimateCardSize(images[index], current),
+        getItemKey: index => images[index]?.id ?? index,
+        lanes: current.columns,
+        gap: current.gap,
+        scrollMargin: current.scrollMargin,
+        scrollPaddingStart,
+        overscan: 3,
+        useAnimationFrameWithResizeObserver: true,
+      });
+      if (cardMeasurementsChanged(previousGeometry, current)) {
+        instance.measure();
+      }
+      previousGeometry = current;
+    });
   });
 
   const galleryAction: Action = node => ({
-    destroy: observeGallery(node, (value) => {
-      if (geometry.width !== value.width || geometry.columns !== value.columns) {
-        get(virtualizer).measure();
-      }
-      geometry = value;
-    }),
+    destroy: observeGallery(node, value => geometry = value),
   });
   const measureAction: Action = (node) => {
     get(virtualizer).measureElement(node);
@@ -61,8 +76,8 @@
     : -1);
   const layoutReady = $derived(geometry.width > 0);
   $effect(() => {
-    if (layoutReady && restoreIndex >= 0) {
-      return untrack(() => restoreGalleryScroll(get(virtualizer), restoreIndex));
+    if (navigationComplete && layoutReady && restoreIndex >= 0) {
+      return untrack(() => restoreGalleryScroll(get(virtualizer), restoreIndex, result.anchor!.top));
     }
   });
 

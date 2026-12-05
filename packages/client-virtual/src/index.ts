@@ -6,7 +6,7 @@ export type { Page } from "./page.js";
 export { captureGalleryAnchor, hasGallerySnapshot, readGallery, restoreGalleryScroll, saveGallery } from "./scroll.js";
 export type { GalleryAnchor } from "./scroll.js";
 
-export type Image = { id: string | number; width: number; height: number; tags?: readonly unknown[] | null };
+export type Image = { id: string | number; width: number; height: number; tags?: readonly { slug: string }[] | null };
 
 export type GalleryGeometry = { width: number; columns: number; gap: number; scrollMargin: number };
 export const initialGeometry: GalleryGeometry = {
@@ -17,10 +17,16 @@ export const initialGeometry: GalleryGeometry = {
 };
 
 export const estimateCardSize = (image: Image | undefined, geometry: GalleryGeometry) => {
-  const width = (geometry.width - (geometry.columns - 1) * geometry.gap) / geometry.columns;
-  return image && image.width > 0 && image.height > 0
-    ? width * image.height / image.width + (image.tags?.length ? 24 : 0) + geometry.gap
-    : 300;
+  if (!image || image.width <= 0 || image.height <= 0 || geometry.width === 0) {
+    return 300;
+  }
+
+  const laneWidth = (geometry.width - (geometry.columns - 1) * geometry.gap) / geometry.columns;
+  const width = Math.min(laneWidth, image.width);
+  const tagsHeight = image.tags?.some(tag => !tag.slug.startsWith("artist_"))
+    ? 24
+    : 0;
+  return width * image.height / image.width + tagsHeight + geometry.gap;
 };
 
 export const observeGallery = (element: HTMLElement, notify: (geometry: GalleryGeometry) => void) => {
@@ -38,7 +44,7 @@ export const observeGallery = (element: HTMLElement, notify: (geometry: GalleryG
       gap: Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.25,
       scrollMargin: element.getBoundingClientRect().top + window.scrollY,
     };
-    if (Object.keys(geometry).some(key => geometry[key as keyof GalleryGeometry] !== previous[key as keyof GalleryGeometry])) {
+    if (cardMeasurementsChanged(previous, geometry) || geometry.scrollMargin !== previous.scrollMargin) {
       previous = geometry;
       notify(geometry);
     }
@@ -52,6 +58,9 @@ export const observeGallery = (element: HTMLElement, notify: (geometry: GalleryG
     window.removeEventListener("resize", update);
   };
 };
+
+export const cardMeasurementsChanged = (previous: GalleryGeometry, current: GalleryGeometry) =>
+  previous.width !== current.width || previous.columns !== current.columns || previous.gap !== current.gap;
 
 export type GalleryLayout = {
   items: VirtualItem[];
@@ -71,10 +80,7 @@ export const emptyLayout: GalleryLayout = {
 
 export class GalleryVirtualizer<TImage extends Image> {
   private images: readonly TImage[] = [];
-  private width = 0;
-  private columns = 1;
-  private gap = 4;
-  private scrollMargin = 0;
+  private geometry = initialGeometry;
   private virtualizer: Virtualizer<Window, HTMLElement>;
   private notify: (layout: GalleryLayout, images: readonly TImage[]) => void;
 
@@ -85,7 +91,7 @@ export class GalleryVirtualizer<TImage extends Image> {
       getScrollElement: () => typeof window === "undefined"
         ? null
         : window,
-      estimateSize: index => this.estimateSize(index),
+      estimateSize: index => estimateCardSize(this.images[index], this.geometry),
       getItemKey: index => this.images[index]?.id ?? index,
       observeElementRect: observeWindowRect,
       observeElementOffset: observeWindowOffset,
@@ -99,22 +105,13 @@ export class GalleryVirtualizer<TImage extends Image> {
     });
   }
 
-  private estimateSize(index: number) {
-    const image = this.images[index];
-    const width = (this.width - (this.columns - 1) * this.gap) / this.columns;
-    // Tags occupy one line; actual card heights are measured after rendering.
-    return image && image.width > 0 && image.height > 0
-      ? width * image.height / image.width + (image.tags?.length ? 24 : 0) + this.gap
-      : 300;
-  }
-
   private publish() {
     this.notify({
       items: this.virtualizer.getVirtualItems(),
       height: this.virtualizer.getTotalSize(),
-      columns: this.columns,
-      gap: this.gap,
-      scrollMargin: this.scrollMargin,
+      columns: this.geometry.columns,
+      gap: this.geometry.gap,
+      scrollMargin: this.geometry.scrollMargin,
     }, this.images);
   }
 
@@ -122,9 +119,9 @@ export class GalleryVirtualizer<TImage extends Image> {
     this.virtualizer.setOptions({
       ...this.virtualizer.options,
       count: this.images.length,
-      lanes: this.columns,
-      gap: this.gap,
-      scrollMargin: this.scrollMargin,
+      lanes: this.geometry.columns,
+      gap: this.geometry.gap,
+      scrollMargin: this.geometry.scrollMargin,
       scrollPaddingStart,
     });
     if (resetMeasurements) {
@@ -142,32 +139,14 @@ export class GalleryVirtualizer<TImage extends Image> {
   }
 
   mount(element: HTMLElement) {
-    const updateSize = () => {
-      const width = element.clientWidth;
-      const columns = window.innerWidth >= 1920
-        ? 4
-        : window.innerWidth >= 1440
-          ? 3
-          : window.innerWidth >= 768
-            ? 2
-            : 1;
-      const gap = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.25;
-      const margin = element.getBoundingClientRect().top + window.scrollY;
-      const changed = width !== this.width || columns !== this.columns || gap !== this.gap;
-      this.width = width;
-      this.columns = columns;
-      this.gap = gap;
-      this.scrollMargin = margin;
-      this.updateOptions(changed);
-    };
     const cleanup = this.virtualizer._didMount();
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(element);
-    window.addEventListener("resize", updateSize);
-    updateSize();
+    const stopObserving = observeGallery(element, (geometry) => {
+      const needsMeasurement = cardMeasurementsChanged(this.geometry, geometry);
+      this.geometry = geometry;
+      this.updateOptions(needsMeasurement);
+    });
     return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updateSize);
+      stopObserving();
       cleanup();
     };
   }

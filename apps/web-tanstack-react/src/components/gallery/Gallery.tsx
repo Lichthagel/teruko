@@ -36,17 +36,30 @@ const Gallery: FunctionComponent<{
 
   useEffect(() => {
     virtualizer.measure();
-  }, [geometry.width, geometry.columns, virtualizer]);
+  }, [
+    geometry.width,
+    geometry.columns,
+    geometry.gap,
+    virtualizer,
+  ]);
 
-  const restoreIndex = result.anchor
-    ? result.images.findIndex(image => String(image.id) === result.anchor?.id)
+  const anchor = result.anchor;
+  const restoreIndex = anchor
+    ? result.images.findIndex(image => String(image.id) === anchor.id)
     : -1;
+  const restoreTop = anchor?.top;
   const layoutReady = geometry.width > 0;
   useEffect(() => {
-    if (layoutReady && restoreIndex >= 0) {
-      return restoreGalleryScroll(virtualizer, restoreIndex);
+    if (layoutReady && restoreIndex >= 0 && restoreTop !== undefined) {
+      return restoreGalleryScroll(virtualizer, restoreIndex, restoreTop);
     }
-  }, [layoutReady, restoreIndex, virtualizer]);
+  }, [
+    anchor,
+    layoutReady,
+    restoreIndex,
+    restoreTop,
+    virtualizer,
+  ]);
 
   const lastIndex = virtualizer.getVirtualItems().at(-1)?.index;
   const { images, fetching, fetchMore } = result;

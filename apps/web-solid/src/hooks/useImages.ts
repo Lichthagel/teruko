@@ -73,8 +73,8 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
           return;
         }
         handleResult(result);
-        if (!result.error && !result.stale && currentSort === "NEWEST") {
-          timeoutId = setTimeout(newQuery, 20_000, currentTags, currentSort, undefined, true);
+        if (id === requestId && !result.error && !result.stale && currentSort === "NEWEST") {
+          scheduleRefresh(currentTags, currentSort);
         }
       })
       .catch((error: CombinedError) => {
@@ -83,6 +83,10 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
           setError(error);
         }
       });
+  };
+
+  const scheduleRefresh = (currentTags: readonly string[], currentSort: ImageSort) => {
+    timeoutId = setTimeout(newQuery, 20_000, currentTags, currentSort, undefined, true);
   };
 
   createEffect(() => [
@@ -97,6 +101,8 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
     setPage(saved?.page ?? { edges: [], hasNextPage: true });
     if (!saved) {
       newQuery(currentTags, currentSort);
+    } else if (currentSort === "NEWEST" && !fetching()) {
+      scheduleRefresh(currentTags, currentSort);
     }
     return () => {
       requestId++;

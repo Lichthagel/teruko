@@ -195,6 +195,31 @@ test.describe("gallery", () => {
     await expect(firstLink).toHaveAttribute("href", newest!);
   });
 
+  test("resumes the Solid Newest refresh after Back", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("web-solid-"), "Verifies Solid's timed refresh");
+    await page.clock.install();
+    await page.goto("/");
+
+    const firstLink = page.locator("[data-index='0'] a");
+    await expect(firstLink).toBeVisible();
+    const href = await firstLink.getAttribute("href");
+    await firstLink.click();
+    await expect(page).toHaveURL(url => url.pathname === href);
+    await page.goBack();
+    await expect(firstLink).toBeVisible();
+
+    const refresh = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      if (url.pathname !== "/graphql" || url.searchParams.get("operationName") !== "Images") {
+        return false;
+      }
+      const variables = JSON.parse(url.searchParams.get("variables") ?? "{}");
+      return !variables.after;
+    });
+    await page.clock.fastForward(20_001);
+    await refresh;
+  });
+
   test("hides stale tag suggestions while searching", async ({ page }, testInfo) => {
     test.skip(!testInfo.project.name.startsWith("web-solid-"), "Verifies Solid's async tag lookup");
 

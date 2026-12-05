@@ -1,7 +1,8 @@
 import type { ResolveCursorConnectionArgs } from "@pothos/plugin-relay";
-import type { SQL } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { GraphQLResolveInfo } from "graphql";
 import type { ImageExt } from "models";
+import { randomUUID } from "node:crypto";
 import { decodeBase64, encodeBase64 } from "@pothos/core";
 import {
   resolveCursorConnection,
@@ -76,6 +77,18 @@ const parseCursor = (
   };
 };
 
+const randomCursorRegex = /^random;(?<seed>[\da-f-]{36});(?<id>\d+)$/;
+
+const parseRandomCursor = (cursor: string) => {
+  const { seed, id } = randomCursorRegex.exec(decodeBase64(cursor))?.groups ?? {};
+  if (seed && id) {
+    return { seed, id };
+  }
+
+  // Old Random cursors had no seed, so start a fresh ordering for them.
+  parseCursor(cursor);
+};
+
 builder.queryField("images", t =>
   t.connection({
     type: PothosImage,
@@ -87,12 +100,28 @@ builder.queryField("images", t =>
         required: false,
       }),
     },
-    resolve: async (parent, args, context, info) =>
-      resolveCursorConnection(
+    resolve: async (parent, args, context, info) => {
+      const random = args.random ?? false;
+      const randomBefore = random && args.before
+        ? parseRandomCursor(args.before)
+        : undefined;
+      const randomAfter = random && args.after
+        ? parseRandomCursor(args.after)
+        : undefined;
+      if (randomBefore && randomAfter && randomBefore.seed !== randomAfter.seed) {
+        throw new GraphQLError("Random cursors must use the same seed");
+      }
+      const seed = random
+        ? randomBefore?.seed ?? randomAfter?.seed ?? randomUUID()
+        : undefined;
+      const randomRank = (id: SQLWrapper) => sql`md5(${seed}::text || ':' || ${id}::text)`;
+
+      return resolveCursorConnection(
         {
           args,
-          toCursor: image =>
-            encodeBase64(`${image.createdAt.toISOString()};${image.id}`),
+          toCursor: image => encodeBase64(random
+            ? `random;${seed};${image.id}`
+            : `${image.createdAt.toISOString()};${image.id}`),
         },
         async ({
           before,
@@ -102,7 +131,21 @@ builder.queryField("images", t =>
         }: ResolveCursorConnectionArgs) => {
           const conditions: (SQL | undefined)[] = [];
 
-          const random = args.random ?? false;
+          const direction = inverted ? desc : asc;
+          const randomOrder = (id: SQLWrapper) => [
+            direction(randomRank(id)),
+            direction(id),
+          ];
+
+          if (randomBefore) {
+            const id = sql`${randomBefore.id}::bigint`;
+            conditions.push(sql`(${randomRank(dImage.id)}, ${dImage.id}) < (${randomRank(id)}, ${id})`);
+          }
+
+          if (randomAfter) {
+            const id = sql`${randomAfter.id}::bigint`;
+            conditions.push(sql`(${randomRank(dImage.id)}, ${dImage.id}) > (${randomRank(id)}, ${id})`);
+          }
 
           if (before && !random) {
             const { date, id } = parseCursor(before);
@@ -145,7 +188,7 @@ builder.queryField("images", t =>
             .from(dImage)
             .orderBy(
               ...(random
-                ? [sql`RANDOM()`]
+                ? randomOrder(dImage.id)
                 : [
                     inverted
                       ? asc(dImage.createdAt)
@@ -158,7 +201,10 @@ builder.queryField("images", t =>
             .as("Image");
 
           if (!shouldIncludeTags(info)) {
-            const res = await db.select().from(query);
+            const selected = db.select().from(query);
+            const res = await (random
+              ? selected.orderBy(...randomOrder(query.id))
+              : selected);
 
             return res.map(image => ({
               ...image,
@@ -172,10 +218,14 @@ builder.queryField("images", t =>
             .leftJoin(dTag, eq(d_ImageToTag.tagId, dTag.id))
             .leftJoin(dTagCategory, eq(dTag.categorySlug, dTagCategory.slug))
             .orderBy(
-              desc(dImage.createdAt),
-              inverted
-                ? asc(dImage.id)
-                : desc(dImage.id),
+              ...(random
+                ? randomOrder(query.id)
+                : [
+                    desc(query.createdAt),
+                    inverted
+                      ? asc(query.id)
+                      : desc(query.id),
+                  ]),
               asc(dTag.categorySlug).append(sql` NULLS LAST`),
               asc(dTag.slug),
             );
@@ -217,5 +267,6 @@ builder.queryField("images", t =>
 
           return reduced;
         },
-      ),
+      );
+    },
   }));
