@@ -90,9 +90,6 @@
 <svelte:window onkeydown={navigation.keydown} />
 
 <div class={styles.viewer} data-image-id={image?.id} aria-busy={navigationState.loading}>
-  {#if navigationState.canPrevious}
-    <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onclick={() => void navigation.previous()}><ChevronLeft /></button>
-  {/if}
   <div class={styles["image-action"]}>
     {#if image}
       <img
@@ -105,12 +102,15 @@
       />
     {/if}
     {#if navigationState.canNext}
-      <button class={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onclick={() => void navigation.next()} />
+      <button class={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onclick={() => void navigation.next()}></button>
+    {/if}
+    {#if navigationState.canPrevious}
+      <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onclick={() => void navigation.previous()}><ChevronLeft /></button>
+    {/if}
+    {#if navigationState.canNext}
+      <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onclick={() => void navigation.next()}><ChevronRight /></button>
     {/if}
   </div>
-  {#if navigationState.canNext}
-    <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onclick={() => void navigation.next()}><ChevronRight /></button>
-  {/if}
   <span role="status">{navigationState.error}</span>
 </div>
 

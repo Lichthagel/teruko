@@ -5,8 +5,14 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
 
-  > button {
+  > .image-action {
+    position: relative;
     grid-area: 1 / 1;
+    justify-self: center;
+    max-width: 100%;
+  }
+
+  .image-action > button {
     min-height: 44px;
     border: 0;
     padding: 0;
@@ -14,24 +20,13 @@
     background: transparent;
     cursor: pointer;
 
-    &:disabled {
-      cursor: default;
-    }
-
     &:focus-visible {
       outline: 2px solid currentColor;
       outline-offset: -2px;
     }
   }
 
-  > .image-action {
-    position: relative;
-    grid-area: 1 / 1;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .image-next {
+  .image-action > .image-next {
     position: absolute;
     z-index: 0;
     inset: 0;
@@ -42,20 +37,16 @@
     padding: 0;
     background: transparent;
     cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid currentColor;
-      outline-offset: -2px;
-    }
   }
 
-  > button[data-side-control="previous"],
-  > button[data-side-control="next"] {
+  .image-action > button[data-side-control="previous"],
+  .image-action > button[data-side-control="next"] {
+    position: absolute;
+    inset-block: 0;
     z-index: 1;
     display: grid;
     width: clamp(3rem, 9vw, 7rem);
     margin: 0;
-    align-self: stretch;
     place-items: center;
     background: linear-gradient(90deg, var(--base), transparent);
     color: var(--text);
@@ -63,12 +54,12 @@
     transition: opacity 0.2s ease;
   }
 
-  > button[data-side-control="previous"] {
-    justify-self: start;
+  .image-action > button[data-side-control="previous"] {
+    left: 0;
   }
 
-  > button[data-side-control="next"] {
-    justify-self: end;
+  .image-action > button[data-side-control="next"] {
+    right: 0;
     background: linear-gradient(270deg, var(--base), transparent);
   }
 
@@ -77,14 +68,14 @@
   }
 
   @media (hover: hover) {
-    > button[data-side-control]:hover,
-    > button[data-side-control]:focus-visible {
+    .image-action > button[data-side-control]:hover,
+    .image-action > button[data-side-control]:focus-visible {
       opacity: 1;
     }
   }
 
   @media (hover: none) {
-    > button[data-side-control] {
+    .image-action > button[data-side-control] {
       opacity: 1;
     }
   }

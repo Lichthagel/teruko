@@ -223,6 +223,8 @@ test.describe("image detail", () => {
     const previousBox = await previous.boundingBox();
     const nextBox = await next.boundingBox();
     expect(imageBox && previousBox && nextBox).toBeTruthy();
+    expect(previousBox!.x).toBeCloseTo(imageBox!.x);
+    expect(nextBox!.x + nextBox!.width).toBeCloseTo(imageBox!.x + imageBox!.width);
 
     await page.mouse.move(imageBox!.x + imageBox!.width / 2, imageBox!.y + imageBox!.height / 2);
     await expect.poll(() => opacity(previous)).toBe("0");
