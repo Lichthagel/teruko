@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [
     solid({
       ssr: true,
+      serverFunctions: true,
       start: {
         middleware: "./src/middleware.ts",
         nodeServer: true,

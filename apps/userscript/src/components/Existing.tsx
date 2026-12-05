@@ -1,7 +1,8 @@
 import type { Component } from "solid-js";
 import { createEffect, createMemo, Loading, Match, refresh, Switch } from "solid-js";
-import { IMAGE_BY_FILENAME, TERUKO_BASE_URL, TERUKO_BASIC_AUTH } from "../constants";
-import { GMfetch } from "../utils";
+import { IMAGE_BY_FILENAME, TERUKO_BASE_URL } from "../constants";
+import { clearToken, getToken } from "../token.js";
+import { GMgraphql } from "../utils.js";
 
 type Lookup = {
   id?: string;
@@ -11,27 +12,26 @@ type Lookup = {
 const Existing: Component<{ filename: string }> = (props) => {
   const result = createMemo<Lookup>(async () => {
     const filename = props.filename;
+    const token = getToken();
+    if (!token)
+      return {};
+
     try {
-      const res = await GMfetch(`${TERUKO_BASE_URL}/graphql`, {
-        method: "POST",
-        data: JSON.stringify({
+      const { res, response } = await GMgraphql<{ imageByFilename: { id: string } | null }>(
+        JSON.stringify({
           query: IMAGE_BY_FILENAME,
           variables: { filename },
         }),
-        headers: {
-          "Content-Type": "application/json",
-          "Apollo-Require-Preflight": "true",
-          ...(TERUKO_BASIC_AUTH
-            ? { Authorization: `Basic ${TERUKO_BASIC_AUTH}` }
-            : {}),
-        },
-      });
-
-      const { data, errors } = JSON.parse(res.responseText) as {
-        data?: { imageByFilename: { id: string } | null };
-        errors?: { message: string }[];
+        token,
+      );
+      if (res.status === 401) {
+        clearToken();
+        return {};
+      }
+      return {
+        id: response.data?.imageByFilename?.id,
+        error: response.errors?.[0]?.message,
       };
-      return { id: data?.imageByFilename?.id, error: errors?.[0]?.message };
     } catch (error) {
       return {
         error: String(error),
