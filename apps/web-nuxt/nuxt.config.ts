@@ -11,6 +11,7 @@ const config: NuxtConfig = defineNuxtConfig({
     host: "0.0.0.0",
   },
   nitro: {
+    preset: "bun",
     esbuild: {
       options: {
         target: "es2022",
