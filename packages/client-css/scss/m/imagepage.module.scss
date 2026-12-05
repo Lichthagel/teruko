@@ -1,6 +1,7 @@
 @use "../variables";
 
 .viewer {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
@@ -12,6 +13,7 @@
     max-width: 100%;
   }
 
+  > button,
   .image-action > button {
     min-height: 44px;
     border: 0;
@@ -39,11 +41,12 @@
     cursor: pointer;
   }
 
-  .image-action > button[data-side-control="previous"],
-  .image-action > button[data-side-control="next"] {
+  > button[data-side-control="previous"],
+  > button[data-side-control="next"] {
     position: absolute;
     top: 0;
     bottom: 0;
+    grid-area: 1 / 1;
     z-index: 1;
     display: grid;
     width: clamp(3rem, 9vw, 7rem);
@@ -55,11 +58,11 @@
     transition: opacity 0.2s ease;
   }
 
-  .image-action > button[data-side-control="previous"] {
+  > button[data-side-control="previous"] {
     left: 0;
   }
 
-  .image-action > button[data-side-control="next"] {
+  > button[data-side-control="next"] {
     right: 0;
     background: linear-gradient(270deg, var(--base), transparent);
   }
@@ -69,14 +72,14 @@
   }
 
   @media (hover: hover) {
-    .image-action > button[data-side-control]:hover,
-    .image-action > button[data-side-control]:focus-visible {
+    > button[data-side-control]:hover,
+    > button[data-side-control]:focus-visible {
       opacity: 1;
     }
   }
 
   @media (hover: none) {
-    .image-action > button[data-side-control] {
+    > button[data-side-control] {
       opacity: 1;
     }
   }

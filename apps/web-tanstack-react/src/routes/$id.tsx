@@ -98,9 +98,9 @@ const ImagePage = () => {
             width={image.width}
           />
           {navigationState.canNext && <button className={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onClick={() => void navigation.next()} />}
-          {navigationState.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick={() => void navigation.previous()}><ChevronLeft /></button>}
-          {navigationState.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick={() => void navigation.next()}><ChevronRight /></button>}
         </div>
+        {navigationState.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick={() => void navigation.previous()}><ChevronLeft /></button>}
+        {navigationState.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick={() => void navigation.next()}><ChevronRight /></button>}
         <span role="status">{navigationState.error}</span>
       </div>
 

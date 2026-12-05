@@ -204,8 +204,8 @@ test.describe("image detail", () => {
     await expect(page).toHaveURL(new RegExp(`/${seededImage.id}$`));
   });
 
-  test("reveals the side chevrons only over their image edges", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+  test("reveals the side chevrons only over their page edges", async ({ page }) => {
+    await page.setViewportSize({ width: 2200, height: 900 });
     await page.route("**/img/*", route => route.fulfill({
       contentType: "image/svg+xml",
       body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
@@ -219,18 +219,20 @@ test.describe("image detail", () => {
     const previous = viewer.locator("button[data-side-control='previous']");
     const next = viewer.locator("button[data-side-control='next']");
     const opacity = (button: typeof previous) => button.evaluate(node => getComputedStyle(node).opacity);
+    const viewerBox = await viewer.boundingBox();
     const imageBox = await viewer.locator("img").boundingBox();
     const previousBox = await previous.boundingBox();
     const nextBox = await next.boundingBox();
-    expect(imageBox && previousBox && nextBox).toBeTruthy();
+    expect(viewerBox && imageBox && previousBox && nextBox).toBeTruthy();
     const positioning = (button: typeof previous) => button.evaluate((node) => {
       const style = getComputedStyle(node);
       return { position: style.position, top: style.top, bottom: style.bottom };
     });
     expect(await positioning(previous)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
     expect(await positioning(next)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
-    expect(previousBox!.x).toBeCloseTo(imageBox!.x);
-    expect(nextBox!.x + nextBox!.width).toBeCloseTo(imageBox!.x + imageBox!.width);
+    expect(imageBox!.width).toBeLessThan(viewerBox!.width);
+    expect(previousBox!.x).toBeCloseTo(viewerBox!.x);
+    expect(nextBox!.x + nextBox!.width).toBeCloseTo(viewerBox!.x + viewerBox!.width);
 
     await page.mouse.move(imageBox!.x + imageBox!.width / 2, imageBox!.y + imageBox!.height / 2);
     await expect.poll(() => opacity(previous)).toBe("0");
