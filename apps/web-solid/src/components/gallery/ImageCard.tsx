@@ -4,14 +4,14 @@ import styles from "client-css/m/gallery.module.scss";
 import { For, Show } from "solid-js";
 import { setTags } from "../../utils/filters";
 
-export const ImageCard: Component<{ image: ImageExt }> = (props) => {
+export const ImageCard: Component<{ image: ImageExt; onOpen: (event: MouseEvent) => void }> = (props) => {
   const onTagClick = (slug: string) => {
     setTags([slug]);
   };
 
   return (
     <div class={styles.card}>
-      <a href={`/${props.image.id}`}>
+      <a href={`/${props.image.id}`} onClick={event => props.onOpen(event)}>
         <div class={styles["image-container"]}>
           <img
             alt={props.image.title ?? props.image.filename}

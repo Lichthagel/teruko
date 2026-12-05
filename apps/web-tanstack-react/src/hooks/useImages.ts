@@ -1,7 +1,9 @@
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
+import type { GalleryAnchor } from "client-virtual";
 import type { ImageSort } from "models";
 import type { CombinedError, OperationResult } from "urql";
 import { Images } from "client-graphql/snippets";
+import { readGallery, saveGallery } from "client-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRequest, useClient } from "urql";
 
@@ -41,6 +43,8 @@ export const useImages = (
   const [edges, setEdges] = useState<Edge[]>([]);
   const [hasNextPage, setHasNextPage] = useState(true);
   const filtersChangedRef = useRef(true);
+  const [anchor, setAnchor] = useState<GalleryAnchor>();
+  const initialQueryRef = useRef<typeof newQuery | undefined>(undefined);
 
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState<CombinedError>();
@@ -114,10 +118,22 @@ export const useImages = (
   }, [client, handleChange, sort, tags]);
 
   useEffect(() => {
+    initialQueryRef.current ??= newQuery;
+    const saved = initialQueryRef.current === newQuery
+      ? readGallery<Edge>(tags, sort)
+      : undefined;
+    if (saved) {
+      filtersChangedRef.current = false;
+
+      setAnchor(saved.anchor);
+      setEdges(saved.page.edges);
+      setHasNextPage(saved.page.hasNextPage);
+      return;
+    }
     filtersChangedRef.current = true;
-    // eslint-disable-next-line react/set-state-in-effect
+
     newQuery();
-  }, [newQuery]);
+  }, [newQuery, sort, tags]);
 
   const fetchMore = useCallback(() => {
     if (edges.length && hasNextPage && !error && !fetching) {
@@ -131,5 +147,13 @@ export const useImages = (
     newQuery,
   ]);
 
-  return { fetching, error, images, fetchMore };
+  const saveScroll = (anchor: GalleryAnchor | undefined) => saveGallery(anchor, tags, sort, { edges, hasNextPage });
+  return {
+    fetching,
+    error,
+    images,
+    fetchMore,
+    anchor,
+    saveScroll,
+  };
 };

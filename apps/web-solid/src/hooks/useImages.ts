@@ -1,10 +1,12 @@
 import type { CombinedError, OperationResult } from "@urql/core";
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
+import type { GalleryAnchor } from "client-virtual";
 import type { ImageSort } from "models";
 import type { Accessor } from "solid-js";
 import { createRequest } from "@urql/core";
 import { urqlClient } from "client-graphql";
 import { Images } from "client-graphql/snippets";
+import { readGallery, saveGallery } from "client-virtual";
 import { createEffect, createMemo, createSignal } from "solid-js";
 
 const getRequest = (
@@ -38,6 +40,8 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
 
   const [edges, setEdges] = createSignal<ImagesResult["images"]["edges"]>([]);
   const [hasNextPage, setHasNextPage] = createSignal(true);
+  const [anchor, setAnchor] = createSignal<GalleryAnchor>();
+  let mounted = false;
   let requestId = 0;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
@@ -127,8 +131,16 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
     tags(),
     sort(),
   ] as const, ([currentTags, currentSort]) => {
-    setEdges([]);
-    newQuery(currentTags, currentSort);
+    const saved = mounted
+      ? undefined
+      : readGallery<ImagesResult["images"]["edges"][number]>(currentTags, currentSort);
+    mounted = true;
+    setAnchor(saved?.anchor);
+    setEdges(saved?.page.edges ?? []);
+    setHasNextPage(saved?.page.hasNextPage ?? true);
+    if (!saved) {
+      newQuery(currentTags, currentSort);
+    }
     return () => {
       requestId++;
       clearTimeout(timeoutId);
@@ -142,5 +154,17 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
     }
   };
 
-  return { images, fetching, error, fetchMore };
+  const saveScroll = (anchor: GalleryAnchor | undefined) => saveGallery(anchor, tags(), sort(), {
+    edges: edges(),
+    hasNextPage: hasNextPage(),
+  });
+
+  return {
+    images,
+    fetching,
+    error,
+    fetchMore,
+    anchor,
+    saveScroll,
+  };
 };

@@ -5,6 +5,7 @@ import styles from "client-css/m/gallery.module.scss";
 const props = defineProps<{
   image: ImageExt;
 }>();
+const emit = defineEmits<{ open: [event: MouseEvent] }>();
 
 const { tags } = useFilters();
 
@@ -17,7 +18,7 @@ const setTag = (slug: string) => {
   <div
     :class="styles.card"
   >
-    <NuxtLink :href="`/${props.image.id}`">
+    <NuxtLink :href="`/${props.image.id}`" @click.capture="emit('open', $event)">
       <div :class="styles['image-container']">
         <img
           :height="props.image.height"

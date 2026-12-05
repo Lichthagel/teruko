@@ -3,7 +3,7 @@
   import type { Action } from "svelte/action";
   import { createWindowVirtualizer } from "@tanstack/svelte-virtual";
   import styles from "client-css/m/gallery.module.scss";
-  import { estimateCardSize, initialGeometry, observeGallery } from "client-virtual";
+  import { captureGalleryAnchor, estimateCardSize, initialGeometry, observeGallery, restoreGalleryScroll } from "client-virtual";
   import { untrack } from "svelte";
   import { get } from "svelte/store";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
@@ -27,6 +27,7 @@
   $effect(() => {
     const images = result.images;
     const current = geometry;
+    const scrollPaddingStart = result.anchor?.top ?? 0;
     untrack(() => get(virtualizer).setOptions({
       count: images.length,
       estimateSize: index => estimateCardSize(images[index], current),
@@ -34,6 +35,7 @@
       lanes: current.columns,
       gap: current.gap,
       scrollMargin: current.scrollMargin,
+      scrollPaddingStart,
       overscan: 3,
       useAnimationFrameWithResizeObserver: true,
     }));
@@ -53,6 +55,16 @@
       destroy: () => get(virtualizer).measureElement(null),
     };
   };
+
+  const restoreIndex = $derived(result.anchor
+    ? result.images.findIndex(image => String(image.id) === result.anchor?.id)
+    : -1);
+  const layoutReady = $derived(geometry.width > 0);
+  $effect(() => {
+    if (layoutReady && restoreIndex >= 0) {
+      return untrack(() => restoreGalleryScroll(get(virtualizer), restoreIndex));
+    }
+  });
 
   const endAction: Action<HTMLElement, boolean> = (node) => {
     const observer = new IntersectionObserver((entries) => {
@@ -83,12 +95,13 @@
       <div
         class={styles["virtual-item"]}
         data-index={item.index}
+        data-image-id={item.key}
         style:width="calc({100 / geometry.columns}% - {geometry.gap * (geometry.columns - 1) / geometry.columns}px)"
         style:left="calc({item.lane * 100 / geometry.columns}% + {item.lane * geometry.gap / geometry.columns}px)"
         style:transform="translateY({item.start - geometry.scrollMargin}px)"
         use:measureAction
       >
-        <ImageCard image={result.images[item.index]!} />
+        <ImageCard image={result.images[item.index]!} onOpen={event => result.saveScroll(captureGalleryAnchor(event, $virtualizer))} />
       </div>
     {/each}
   </div>

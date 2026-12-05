@@ -1,6 +1,11 @@
 import type { VirtualItem } from "@tanstack/virtual-core";
 import { observeWindowOffset, observeWindowRect, Virtualizer, windowScroll } from "@tanstack/virtual-core";
 
+import { captureGalleryAnchor } from "./scroll.js";
+
+export { captureGalleryAnchor, readGallery, restoreGalleryScroll, saveGallery } from "./scroll.js";
+export type { GalleryAnchor } from "./scroll.js";
+
 export type Image = { id: string | number; width: number; height: number; tags?: readonly unknown[] | null };
 
 export type GalleryGeometry = { width: number; columns: number; gap: number; scrollMargin: number };
@@ -64,16 +69,16 @@ export const emptyLayout: GalleryLayout = {
   scrollMargin: 0,
 };
 
-export class GalleryVirtualizer {
-  private images: readonly Image[] = [];
+export class GalleryVirtualizer<TImage extends Image> {
+  private images: readonly TImage[] = [];
   private width = 0;
   private columns = 1;
   private gap = 4;
   private scrollMargin = 0;
   private virtualizer: Virtualizer<Window, HTMLElement>;
-  private notify: (layout: GalleryLayout) => void;
+  private notify: (layout: GalleryLayout, images: readonly TImage[]) => void;
 
-  constructor(notify: (layout: GalleryLayout) => void) {
+  constructor(notify: (layout: GalleryLayout, images: readonly TImage[]) => void) {
     this.notify = notify;
     this.virtualizer = new Virtualizer<Window, HTMLElement>({
       count: 0,
@@ -110,24 +115,30 @@ export class GalleryVirtualizer {
       columns: this.columns,
       gap: this.gap,
       scrollMargin: this.scrollMargin,
-    });
+    }, this.images);
   }
 
-  private updateOptions() {
+  private updateOptions(resetMeasurements = false, scrollPaddingStart = this.virtualizer.options.scrollPaddingStart) {
     this.virtualizer.setOptions({
       ...this.virtualizer.options,
       count: this.images.length,
       lanes: this.columns,
       gap: this.gap,
       scrollMargin: this.scrollMargin,
+      scrollPaddingStart,
     });
+    if (resetMeasurements) {
+      this.virtualizer.measure();
+    }
     this.virtualizer._willUpdate();
     this.publish();
   }
 
-  setImages(images: readonly Image[]) {
+  setImages(images: readonly TImage[], scrollPaddingStart: number) {
+    const replacesItems = this.images.some((image, index) => image.id !== images[index]?.id);
     this.images = images;
-    this.updateOptions();
+    // The core caches masonry positions by index; only appends preserve those positions.
+    this.updateOptions(replacesItems, scrollPaddingStart);
   }
 
   mount(element: HTMLElement) {
@@ -147,10 +158,7 @@ export class GalleryVirtualizer {
       this.columns = columns;
       this.gap = gap;
       this.scrollMargin = margin;
-      if (changed) {
-        this.virtualizer.measure();
-      }
-      this.updateOptions();
+      this.updateOptions(changed);
     };
     const cleanup = this.virtualizer._didMount();
     const observer = new ResizeObserver(updateSize);
@@ -167,4 +175,10 @@ export class GalleryVirtualizer {
   measureElement = (element: HTMLElement | null) => {
     this.virtualizer.measureElement(element);
   };
+
+  captureAnchor = (event: MouseEvent) => captureGalleryAnchor(event, this.virtualizer);
+
+  scrollToIndex: Virtualizer<Window, HTMLElement>["scrollToIndex"] = (...args) => this.virtualizer.scrollToIndex(...args);
+
+  cancelScroll = () => this.virtualizer.cancelScroll();
 }

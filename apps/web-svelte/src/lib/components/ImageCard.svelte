@@ -6,9 +6,10 @@
 
   type Props = {
     image: ImageExt;
+    onOpen: (event: MouseEvent) => void;
   };
 
-  const { image }: Props = $props();
+  const { image, onOpen }: Props = $props();
 
   const onTagClick = (slug: string) => {
     filters.tags = [slug];
@@ -16,7 +17,7 @@
 </script>
 
 <div class={styles.card}>
-  <a href={resolve(`/[id]`, { id: `${image.id}` })}>
+  <a href={resolve(`/[id]`, { id: `${image.id}` })} onclick={onOpen}>
     <div class={styles["image-container"]}>
       <img
         alt={image.title ?? image.filename}

@@ -82,7 +82,27 @@ test.describe("gallery", () => {
     }
     await expect.poll(async () => Number(await cards.first().getAttribute("data-index"))).toBeGreaterThan(0);
     expect(await cards.count()).toBeLessThan(40);
-    await page.setViewportSize({ width: 600, height: 800 });
+
+    await page.evaluate(() => window.scrollBy(0, -400));
+    const getAnchor = () => cards.evaluateAll(elements => elements
+      .map(element => ({
+        id: (element as HTMLElement).dataset.imageId,
+        rect: element.getBoundingClientRect(),
+      }))
+      .filter(({ rect }) => rect.bottom > 0 && rect.top < window.innerHeight)
+      .sort((a, b) => a.rect.top - b.rect.top)
+      .map(({ id, rect }) => ({ id, top: rect.top }))[0]);
+    await expect.poll(getAnchor).toBeDefined();
+    const anchor = await getAnchor();
+    const restoredCard = page.locator(`[data-image-id="${anchor!.id}"]`);
+    const detailHref = await restoredCard.locator("a").getAttribute("href");
+    await restoredCard.locator("a").evaluate(link => (link as HTMLAnchorElement).click());
+    await expect(page).toHaveURL(url => url.pathname === detailHref);
+    await page.setViewportSize({ width: 700, height: 800 });
+    await page.goBack();
+    await expect(restoredCard).toBeInViewport();
+    await expect.poll(async () => Math.abs((await restoredCard.boundingBox())!.y - anchor!.top)).toBeLessThan(5);
+
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(async () => {
       const boxes = await cards.evaluateAll(elements => elements.slice(0, 3).map((element) => {
@@ -119,6 +139,42 @@ test.describe("gallery", () => {
 
     await expect(page).toHaveURL(new RegExp(`/${id}$`));
     await expect(page.locator("h1")).toHaveText(`Sample Image ${id}`);
+  });
+
+  test("updates the Solid gallery when sort and tags change in place", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("web-solid-"), "Verifies Solid's gallery filter reactivity");
+    await page.goto("/");
+
+    const cards = page.locator("[data-index]:has(a img[src^='/img/'])");
+    const firstLink = cards.first().locator("a");
+    await expect(firstLink).toBeVisible();
+    const newest = await firstLink.getAttribute("href");
+
+    await page.locator("[class*='sentinel']").scrollIntoViewIfNeeded();
+    await expect.poll(async () => Number(await cards.first().getAttribute("data-index"))).toBeGreaterThan(0);
+    await page.getByRole("combobox").selectOption("OLDEST");
+    await expect(cards.first()).toHaveAttribute("data-index", "0");
+    await expect(firstLink).not.toHaveAttribute("href", newest!);
+
+    const tag = "nature";
+    await expect(cards.filter({
+      hasNot: page.getByRole("button", { name: tag, exact: true }),
+    }).first()).toBeVisible();
+    const search = page.getByPlaceholder("Search...");
+    await search.fill("nat");
+    await expect(page.getByRole("listitem")).toHaveText(tag);
+    await search.press("Enter");
+    await expect(cards.first()).toBeVisible();
+    await expect(cards.filter({
+      hasNot: page.getByRole("button", { name: tag, exact: true }),
+    })).toHaveCount(0);
+
+    await search.press("Escape");
+    await expect(cards.filter({
+      hasNot: page.getByRole("button", { name: tag, exact: true }),
+    }).first()).toBeVisible();
+    await page.getByRole("combobox").selectOption("NEWEST");
+    await expect(firstLink).toHaveAttribute("href", newest!);
   });
 
   test("hides stale tag suggestions while searching", async ({ page }, testInfo) => {

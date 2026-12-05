@@ -1,9 +1,11 @@
 import type { CombinedError, OperationResult } from "@urql/svelte";
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
+import type { GalleryAnchor } from "client-virtual";
 import type { ImageSort } from "models";
 import { browser } from "$app/env";
 import { createRequest, getContextClient } from "@urql/svelte";
 import { Images } from "client-graphql/snippets";
+import { readGallery, saveGallery } from "client-virtual";
 
 const getRequest = (
   tags: readonly string[],
@@ -39,6 +41,8 @@ export const useImages = (
   let edges: ImagesResult["images"]["edges"] = $state([]);
   let hasNextPage = $state(true);
   let filtersChanged = true;
+  let mounted = false;
+  let anchor = $state<GalleryAnchor>();
 
   let fetching = $state(false);
   let error = $state<CombinedError>();
@@ -138,6 +142,20 @@ export const useImages = (
   };
 
   $effect(() => {
+    const currentTags = tags();
+    const currentSort = sort();
+    const saved = mounted
+? undefined
+: readGallery<ImagesResult["images"]["edges"][number]>(currentTags, currentSort);
+    mounted = true;
+    anchor = saved?.anchor;
+    if (saved) {
+      edges = saved.page.edges;
+      hasNextPage = saved.page.hasNextPage;
+      filtersChanged = false;
+      resetTimeout();
+      return cancelTimeout;
+    }
     filtersChanged = true;
     newQuery();
 
@@ -161,6 +179,15 @@ export const useImages = (
     },
     get images() {
       return images;
+    },
+    get anchor() {
+      return anchor;
+    },
+    saveScroll(anchor: GalleryAnchor | undefined) {
+      saveGallery(anchor, tags(), sort(), {
+edges: $state.snapshot(edges),
+hasNextPage,
+});
     },
     fetchMore,
   };

@@ -1,7 +1,6 @@
 import { clientOnly } from "@solidjs/web";
 import { Filters } from "../components/filters/Filters";
 import ScrollButtons from "../components/ScrollButtons";
-import { sort, tags } from "../utils/filters";
 
 const Gallery = clientOnly(() => import("../components/gallery/Gallery"));
 
@@ -11,7 +10,7 @@ export default function Home() {
       <div class="container">
         <Filters />
 
-        <Gallery tags={tags()} sort={sort()} />
+        <Gallery />
       </div>
 
       <ScrollButtons />

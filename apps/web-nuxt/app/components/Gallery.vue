@@ -3,7 +3,7 @@ import type { ImageSort } from "models";
 import type { ComponentPublicInstance } from "#imports";
 import { useWindowVirtualizer } from "@tanstack/vue-virtual";
 import styles from "client-css/m/gallery.module.scss";
-import { estimateCardSize, initialGeometry, observeGallery } from "client-virtual";
+import { captureGalleryAnchor, estimateCardSize, initialGeometry, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useImages } from "#imports";
 
 const props = defineProps<{
@@ -17,6 +17,8 @@ const {
   error,
   stale,
   fetchMore,
+  anchor,
+  saveScroll,
 } = useImages(
   toRef(() => props.tags),
   toRef(() => props.sort),
@@ -31,6 +33,7 @@ const virtualizer = useWindowVirtualizer<HTMLElement>(computed(() => ({
   lanes: geometry.value.columns,
   gap: geometry.value.gap,
   scrollMargin: geometry.value.scrollMargin,
+  scrollPaddingStart: anchor?.top ?? 0,
   overscan: 3,
   useAnimationFrameWithResizeObserver: true,
 })));
@@ -39,8 +42,16 @@ onMounted(() => {
   if (gallery.value) {
     const cleanup = observeGallery(gallery.value, value => geometry.value = value);
     onUnmounted(cleanup);
+    const index = anchor
+      ? images.value.findIndex(image => String(image.id) === anchor.id)
+      : -1;
+    if (anchor && index >= 0) {
+      onUnmounted(restoreGalleryScroll(virtualizer.value, index));
+    }
   }
 });
+
+const onOpen = (event: MouseEvent) => saveScroll(captureGalleryAnchor(event, virtualizer.value));
 
 const measureItem = (node: Element | ComponentPublicInstance | null) => {
   virtualizer.value.measureElement(node instanceof HTMLElement
@@ -91,13 +102,14 @@ onUnmounted(() => observer.value?.disconnect());
       :ref="measureItem"
       :class="styles['virtual-item']"
       :data-index="item.index"
+      :data-image-id="item.key"
       :style="{
         width: `calc(${100 / geometry.columns}% - ${geometry.gap * (geometry.columns - 1) / geometry.columns}px)`,
         left: `calc(${item.lane * 100 / geometry.columns}% + ${item.lane * geometry.gap / geometry.columns}px)`,
         transform: `translateY(${item.start - geometry.scrollMargin}px)`,
       }"
     >
-      <ImageCard :image="images[item.index]!" />
+      <ImageCard :image="images[item.index]!" @open="onOpen" />
     </div>
   </div>
   <div :ref="endRef" :class="styles.sentinel" />

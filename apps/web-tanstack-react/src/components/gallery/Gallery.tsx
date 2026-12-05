@@ -2,7 +2,7 @@ import type { ImageSort } from "models";
 import type { FunctionComponent } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import styles from "client-css/m/gallery.module.scss";
-import { estimateCardSize, initialGeometry, observeGallery } from "client-virtual";
+import { captureGalleryAnchor, estimateCardSize, initialGeometry, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useEffect, useRef, useState } from "react";
 import { useImages } from "#/hooks/useImages";
 import ErrorMessage from "../status/ErrorMessage";
@@ -23,6 +23,7 @@ const Gallery: FunctionComponent<{
     lanes: geometry.columns,
     gap: geometry.gap,
     scrollMargin: geometry.scrollMargin,
+    scrollPaddingStart: result.anchor?.top ?? 0,
     overscan: 3,
     useAnimationFrameWithResizeObserver: true,
   });
@@ -36,6 +37,16 @@ const Gallery: FunctionComponent<{
   useEffect(() => {
     virtualizer.measure();
   }, [geometry.width, geometry.columns, virtualizer]);
+
+  const restoreIndex = result.anchor
+    ? result.images.findIndex(image => String(image.id) === result.anchor?.id)
+    : -1;
+  const layoutReady = geometry.width > 0;
+  useEffect(() => {
+    if (layoutReady && restoreIndex >= 0) {
+      return restoreGalleryScroll(virtualizer, restoreIndex);
+    }
+  }, [layoutReady, restoreIndex, virtualizer]);
 
   const endDivRef = useRef<HTMLDivElement>(null);
 
@@ -71,6 +82,7 @@ const Gallery: FunctionComponent<{
                 key={item.key}
                 className={styles["virtual-item"]}
                 data-index={item.index}
+                data-image-id={item.key}
                 ref={virtualizer.measureElement}
                 style={{
                   width: `calc(${100 / geometry.columns}% - ${geometry.gap * (geometry.columns - 1) / geometry.columns}px)`,
@@ -78,7 +90,7 @@ const Gallery: FunctionComponent<{
                   transform: `translateY(${item.start - geometry.scrollMargin}px)`,
                 }}
               >
-                <ImageCard image={result.images[item.index]!} />
+                <ImageCard image={result.images[item.index]!} onOpen={event => result.saveScroll(captureGalleryAnchor(event, virtualizer))} />
               </div>
             ))}
           </div>

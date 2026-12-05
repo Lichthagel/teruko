@@ -1,11 +1,13 @@
 import type { CombinedError, OperationResult } from "@urql/vue";
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
+import type { GalleryAnchor } from "client-virtual";
 import type { ImageSort } from "models";
 import {
   createRequest,
   useClientHandle,
 } from "@urql/vue";
 import { Images } from "client-graphql/snippets";
+import { readGallery, saveGallery } from "client-virtual";
 
 const getRequest = (
   tags: readonly string[],
@@ -44,10 +46,11 @@ export const useImages = (
   const stale = ref(false);
   const error = ref<CombinedError>();
 
-  const edges = ref<ImagesResult["images"]["edges"]>([]);
-  const hasNextPage = ref(true);
+  const saved = readGallery<ImagesResult["images"]["edges"][number]>(tags.value, sort.value);
+  const edges = ref<ImagesResult["images"]["edges"]>(saved?.page.edges ?? []);
+  const hasNextPage = ref(saved?.page.hasNextPage ?? true);
 
-  let filtersChanged = true;
+  let filtersChanged = !saved;
 
   const handleChange = (res: OperationResult<ImagesResult, ImagesArgs>): void => {
     if (res.data) {
@@ -157,17 +160,14 @@ export const useImages = (
   watch(fetching, resetTimeout);
   watch(stale, resetTimeout);
 
-  watchEffect(() => {
+  watch([tags, sort], () => {
     filtersChanged = true;
     newQuery();
-
-    return () => {
-      clearTimeout(timeoutId.value);
-    };
-  });
-
-  watch(tags, () => newQuery());
-  watch(sort, () => newQuery());
+  }, { immediate: !saved });
+  if (saved) {
+    resetTimeout();
+  }
+  onScopeDispose(cancelTimeout);
 
   return {
     images: computed(() => edges.value.map(edge => edge.node)),
@@ -175,5 +175,7 @@ export const useImages = (
     error,
     stale,
     fetchMore,
+    anchor: saved?.anchor,
+    saveScroll: (anchor: GalleryAnchor | undefined) => saveGallery(anchor, tags.value, sort.value, { edges: edges.value, hasNextPage: hasNextPage.value }),
   };
 };
