@@ -90,7 +90,9 @@
 <svelte:window onkeydown={navigation.keydown} />
 
 <div class={styles.viewer} data-image-id={image?.id} aria-busy={navigationState.loading}>
-  <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState.canPrevious} onclick={() => void navigation.previous()}><ChevronLeft /></button>
+  {#if navigationState.canPrevious}
+    <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onclick={() => void navigation.previous()}><ChevronLeft /></button>
+  {/if}
   <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onclick={() => void navigation.next()}>
     {#if image}
       <img
@@ -103,7 +105,9 @@
       />
     {/if}
   </button>
-  <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onclick={() => void navigation.next()}><ChevronRight /></button>
+  {#if navigationState.canNext}
+    <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onclick={() => void navigation.next()}><ChevronRight /></button>
+  {/if}
   <span role="status">{navigationState.error}</span>
 </div>
 

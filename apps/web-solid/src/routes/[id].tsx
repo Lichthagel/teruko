@@ -98,7 +98,9 @@ export default () => {
           ? "true"
           : "false"}
       >
-        <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState().canPrevious} onClick={() => void navigation.previous()}><ChevronLeft /></button>
+        <Show when={navigationState().canPrevious}>
+          <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick={() => void navigation.previous()}><ChevronLeft /></button>
+        </Show>
         <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState().canNext} onClick={() => void navigation.next()}>
           <Show when={image()}>
             {current => (
@@ -106,7 +108,9 @@ export default () => {
             )}
           </Show>
         </button>
-        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState().canNext} onClick={() => void navigation.next()}><ChevronRight /></button>
+        <Show when={navigationState().canNext}>
+          <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick={() => void navigation.next()}><ChevronRight /></button>
+        </Show>
         <span role="status">{navigationState().error}</span>
       </div>
 

@@ -88,7 +88,7 @@ const ImagePage = () => {
   return (
     <div>
       <div className={styles.viewer} data-image-id={image.id} aria-busy={navigationState.loading}>
-        <button type="button" aria-label="Previous image" data-direction="previous" disabled={!navigationState.canPrevious} onClick={() => void navigation.previous()}><ChevronLeft /></button>
+        {navigationState.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick={() => void navigation.previous()}><ChevronLeft /></button>}
         <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onClick={() => void navigation.next()}>
           <img
             alt={image.title ?? image.filename}
@@ -99,7 +99,7 @@ const ImagePage = () => {
             width={image.width}
           />
         </button>
-        <button type="button" aria-label="Next image" data-direction="next" disabled={!navigationState.canNext} onClick={() => void navigation.next()}><ChevronRight /></button>
+        {navigationState.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick={() => void navigation.next()}><ChevronRight /></button>}
         <span role="status">{navigationState.error}</span>
       </div>
 

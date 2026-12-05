@@ -24,8 +24,8 @@
     }
   }
 
-  > button:first-child,
-  > button:last-of-type {
+  > button[data-side-control="previous"],
+  > button[data-side-control="next"] {
     z-index: 1;
     display: grid;
     width: clamp(3rem, 9vw, 7rem);
@@ -38,11 +38,11 @@
     transition: opacity 0.2s ease;
   }
 
-  > button:first-child {
+  > button[data-side-control="previous"] {
     justify-self: start;
   }
 
-  > button:last-of-type {
+  > button[data-side-control="next"] {
     justify-self: end;
     background: linear-gradient(270deg, var(--base), transparent);
   }
@@ -52,17 +52,14 @@
   }
 
   @media (hover: hover) {
-    > button:first-child:hover,
-    > button:last-of-type:hover,
-    > button:first-child:focus-visible,
-    > button:last-of-type:focus-visible {
+    > button[data-side-control]:hover,
+    > button[data-side-control]:focus-visible {
       opacity: 1;
     }
   }
 
   @media (hover: none) {
-    > button:first-child,
-    > button:last-of-type {
+    > button[data-side-control] {
       opacity: 1;
     }
   }

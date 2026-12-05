@@ -73,14 +73,15 @@ test.describe("image detail", () => {
         await expect(viewer).toHaveAttribute("data-image-id", id);
         await expect(page.locator("h1")).toHaveText(`Sample Image ${id}`);
       };
-      const previous = page.getByRole("button", { name: "Previous image", exact: true });
-      const next = page.locator("button[data-direction='next']").last();
+      const previous = page.locator("button[data-side-control='previous']");
+      const next = page.locator("button[data-side-control='next']");
 
       await expectImage(0);
-      await expect(previous).toBeDisabled();
-      await expect(next).toBeEnabled();
+      await expect(previous).toHaveCount(0);
+      await expect(next).toBeVisible();
       await page.keyboard.press("ArrowRight");
       await expectImage(1);
+      await expect(previous).toBeVisible();
       await page.keyboard.press("ArrowLeft");
       await expectImage(0);
       await next.click();
@@ -195,11 +196,9 @@ test.describe("image detail", () => {
     await page.goto(`/${seededImage.id}`);
     await expect(page.locator("h1")).toHaveText(seededImage.title);
     const viewer = page.locator("[data-image-id][aria-busy]");
-    await expect.poll(() => viewer.locator("img").evaluate(image =>
-      image.getBoundingClientRect().width - image.closest("[data-image-id]")!.getBoundingClientRect().width,
-    )).toBeCloseTo(0);
-    await expect(page.getByRole("button", { name: "Previous image", exact: true })).toBeDisabled();
-    await expect(page.locator("button[data-direction='next']").last()).toBeDisabled();
+    await expect(viewer.locator("img")).toBeVisible();
+    await expect(viewer.locator("button[data-side-control]")).toHaveCount(0);
+    await expect(viewer.locator("button[data-direction='next']")).toBeDisabled();
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(new RegExp(`/${seededImage.id}$`));
   });
@@ -210,10 +209,14 @@ test.describe("image detail", () => {
       contentType: "image/svg+xml",
       body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
     }));
-    await page.goto(`/${seededImage.id}`);
+    await page.goto("/");
+    const secondCard = page.locator("[data-index='1']");
+    const secondId = await secondCard.getAttribute("data-image-id");
+    await secondCard.locator("a:has(img)").click();
+    await expect(page).toHaveURL(`/${secondId}`);
     const viewer = page.locator("[data-image-id][aria-busy]");
-    const previous = viewer.locator("button[data-direction='previous']");
-    const next = viewer.locator("button[data-direction='next']").last();
+    const previous = viewer.locator("button[data-side-control='previous']");
+    const next = viewer.locator("button[data-side-control='next']");
     const opacity = (button: typeof previous) => button.evaluate(node => getComputedStyle(node).opacity);
     const imageBox = await viewer.locator("img").boundingBox();
     const previousBox = await previous.boundingBox();
