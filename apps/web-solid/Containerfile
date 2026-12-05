@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26-alpine AS workspace
-COPY --from=oven/bun:1.4.4-alpine /usr/local/bin/bun /usr/local/bin/bun
+FROM oven/bun:1.4.4-alpine AS workspace
 
 ENV CI=true
 ENV HUSKY=0

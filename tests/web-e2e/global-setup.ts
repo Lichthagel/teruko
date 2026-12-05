@@ -59,6 +59,7 @@ const globalSetup = async () => {
   if (process.env.SKIP_E2E_DB_SETUP !== "1") {
     run([
       "run",
+      "--bun",
       "--cwd",
       "packages/server-db",
       "drizzle-kit",

@@ -20,13 +20,13 @@ bun run turbo run test --filter=web-e2e
 Install Chromium and Firefox once when setting up a new environment:
 
 ```sh
-bun run --cwd tests/web-e2e playwright install chromium firefox
+bun --bun run --cwd tests/web-e2e playwright install chromium firefox
 ```
 
 Run an individual frontend project with:
 
 ```sh
-bun run --cwd tests/web-e2e playwright test --project=web-svelte-chromium
+bun --bun run --cwd tests/web-e2e playwright test --project=web-svelte-chromium
 ```
 
 Firefox projects use names such as `web-svelte-firefox`. Playwright's bundled
