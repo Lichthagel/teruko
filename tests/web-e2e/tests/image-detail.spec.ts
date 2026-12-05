@@ -66,7 +66,7 @@ test.describe("image detail", () => {
 
       const firstLink = gallery.locator("[data-index='0'] a:has(img)");
       await firstLink.click();
-      const viewer = page.locator("[data-image-id]");
+      const viewer = page.locator("[data-image-id][aria-busy]");
       const expectImage = async (index: number) => {
         const id = hrefs[index]!.slice(1);
         await expect(page).toHaveURL(new RegExp(`${hrefs[index]}$`));
@@ -85,7 +85,7 @@ test.describe("image detail", () => {
       await expectImage(0);
       await next.click();
       await expectImage(1);
-      await page.locator("[data-image-id] img").click();
+      await page.locator("[data-image-id][aria-busy] img").click();
       await expectImage(2);
       await previous.click();
       await expectImage(1);
@@ -212,10 +212,10 @@ test.describe("image detail", () => {
     const firstId = await gallery.locator("[data-index='0']").getAttribute("data-image-id");
     await gallery.locator("[data-index='0'] a:has(img)").click();
     await expect(page).toHaveURL(`/${firstId}`);
-    await expect(page.locator("[data-image-id]")).toHaveAttribute("data-image-id", firstId!);
+    await expect(page.locator("[data-image-id][aria-busy]")).toHaveAttribute("data-image-id", firstId!);
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(`/${secondId}`);
-    await expect(page.locator("[data-image-id]")).toHaveAttribute("data-image-id", secondId);
+    await expect(page.locator("[data-image-id][aria-busy]")).toHaveAttribute("data-image-id", secondId);
 
     await page.goBack();
     await expect(page).toHaveURL("/");
