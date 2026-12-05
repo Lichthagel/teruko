@@ -199,6 +199,29 @@ test.describe("image detail", () => {
     await expect(page).toHaveURL(new RegExp(`/${seededImage.id}$`));
   });
 
+  test("replaces detail history while navigating and returns to the gallery", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.goto("/");
+    const gallery = page.locator("[data-gallery]");
+    const secondCard = gallery.locator("[data-index='1']");
+    const secondId = (await secondCard.getAttribute("data-image-id"))!;
+    const firstId = await gallery.locator("[data-index='0']").getAttribute("data-image-id");
+    await gallery.locator("[data-index='0'] a:has(img)").click();
+    await expect(page).toHaveURL(`/${firstId}`);
+    await expect(page.locator("[data-image-id]")).toHaveAttribute("data-image-id", firstId!);
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(`/${secondId}`);
+    await expect(page.locator("[data-image-id]")).toHaveAttribute("data-image-id", secondId);
+
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+    await expect(gallery.locator(`[data-image-id="${secondId}"]`)).toBeInViewport();
+  });
+
   test("filters the gallery from a tag chip", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
     await page.goto("/");

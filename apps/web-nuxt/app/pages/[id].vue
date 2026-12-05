@@ -15,7 +15,7 @@ const { client } = useClientHandle();
 type Edge = ImagesResult["images"]["edges"][number];
 const navigation = createImageNavigation<Edge>(
   () => Number(route.params.id),
-  id => navigateTo(`/${id}`),
+  id => navigateTo(`/${id}`, { replace: true }),
   async ({ tags, sort, page }) => {
     const cursor = page.edges.at(-1)?.cursor;
     if (!cursor) {

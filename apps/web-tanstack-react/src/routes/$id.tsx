@@ -18,6 +18,7 @@ const ImagePage = () => {
     () => Number(id),
     id => navigate({
       to: "/$id",
+      replace: true,
       resetScroll: false,
       params: {
         id: String(id),

@@ -18,7 +18,7 @@ export default () => {
   type Edge = ImagesResult["images"]["edges"][number];
   const navigation = createImageNavigation<Edge>(
     () => Number(params.id),
-    id => navigate(`/${id}`, { scroll: false }),
+    id => navigate(`/${id}`, { replace: true, scroll: false }),
     async ({ tags, sort, page }) => {
       const cursor = page.edges.at(-1)?.cursor;
       if (!cursor) {

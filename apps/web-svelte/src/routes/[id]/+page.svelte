@@ -20,7 +20,7 @@
     () => Number(page.params.id),
     id => goto(resolve("/[id]", {
       id: String(id),
-    }), { reset: false }),
+    }), { replaceState: true, reset: false }),
     async ({ tags, sort, page: galleryPage }) => {
       const cursor = galleryPage.edges.at(-1)?.cursor;
       if (!cursor) {
