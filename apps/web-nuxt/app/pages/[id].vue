@@ -1,18 +1,71 @@
 <script setup lang="ts">
-import { DownloadIcon } from "@lucide/vue";
-import { useQuery } from "@urql/vue";
+import type { ImagesResult } from "client-graphql/snippets";
+import { ChevronLeft, ChevronRight, DownloadIcon } from "@lucide/vue";
+import { createRequest, useClientHandle, useQuery } from "@urql/vue";
 import styles from "client-css/m/imagepage.module.scss";
-import { Image } from "client-graphql/snippets";
+import { Image, Images } from "client-graphql/snippets";
+import { createImageNavigation } from "client-virtual";
+
+definePageMeta({
+  scrollToTop: (to, from) => to.name !== from.name,
+});
 
 const route = useRoute();
-
-const id = route.params.id as string;
+const { client } = useClientHandle();
+type Edge = ImagesResult["images"]["edges"][number];
+const navigation = createImageNavigation<Edge>(
+  () => Number(route.params.id),
+  id => navigateTo(`/${id}`, { replace: true }),
+  async ({ tags, sort, page }) => {
+    const cursor = page.edges.at(-1)?.cursor;
+    if (!cursor) {
+      throw new Error("Unable to load the next image.");
+    }
+    const oldest = sort === "OLDEST";
+    const result = await client.executeQuery(createRequest(Images, {
+      tags,
+      after: oldest ? null : cursor,
+      before: oldest ? cursor : null,
+      first: oldest ? null : 20,
+      last: oldest ? 20 : null,
+      random: sort === "RANDOM",
+    }), {
+      requestPolicy: sort === "RANDOM"
+        ? "network-only"
+        : "cache-first",
+    }).toPromise();
+    if (result.error) {
+      throw result.error;
+    }
+    if (!result.data) {
+      throw new Error("Unable to load the next image.");
+    }
+    return {
+      edges: result.data.images.edges,
+      hasNextPage: oldest ? result.data.images.pageInfo.hasPreviousPage : result.data.images.pageInfo.hasNextPage,
+    };
+  },
+);
+const progress = shallowRef(navigation.getSnapshot());
+const navigationState = computed(() => navigation.getState(progress.value));
+let unsubscribe: (() => void) | undefined;
+onMounted(() => {
+  unsubscribe = navigation.subscribe(() => {
+    progress.value = navigation.getSnapshot();
+  });
+  window.addEventListener("keydown", navigation.keydown);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", navigation.keydown);
+  unsubscribe?.();
+  navigation.dispose();
+});
 
 const result = useQuery({
   query: Image,
-  variables: {
-    id: Number.parseInt(id),
-  },
+  variables: computed(() => ({
+    id: Number.parseInt(route.params.id as string),
+  })),
 });
 
 const {
@@ -45,15 +98,22 @@ useHead({
 
 <template>
   <div>
+    <div :class="styles.viewer" :data-image-id="data?.image?.id" :aria-busy="navigationState.loading">
+      <div :class="styles['image-action']">
+        <img v-if="data?.image" :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
+        <button v-if="navigationState.canNext" :class="styles['image-next']" type="button" aria-label="Next image" data-direction="next" @click="navigation.next()" />
+      </div>
+      <button v-if="navigationState.canPrevious" type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" @click="navigation.previous()">
+        <ChevronLeft />
+      </button>
+      <button v-if="navigationState.canNext" type="button" aria-label="Next image" data-direction="next" data-side-control="next" @click="navigation.next()">
+        <ChevronRight />
+      </button>
+      <span role="status">{{ navigationState.error }}</span>
+    </div>
     <div
       v-if="data && data.image"
     >
-      <img
-        :class="styles.image"
-        :src="`/img/${data.image.filename}`"
-        @load="scroll"
-      >
-
       <div class="container">
         <div :class="styles['meta-container']">
           <div :class="styles['meta-title']">
