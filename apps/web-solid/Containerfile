@@ -19,15 +19,22 @@ COPY turbo.json graphql.config.yml tsconfig.eslint.json ./
 
 RUN bun run turbo run build --filter=web-solid
 
-FROM workspace AS production-deps
+FROM oven/bun:1.4.4-alpine AS production-deps
+ENV CI=true
+ENV HUSKY=0
+WORKDIR /app
+
+COPY package.json bun.lock bunfig.toml ./
+COPY --parents apps/*/package.json packages/*/package.json tests/*/package.json ./
+
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --production --filter web-solid
 
 # Production stage
-FROM oven/bun:1.4.4
+FROM oven/bun:1.4.4-alpine
 
 # Create non-root user for security
-RUN groupadd --gid 1001 nodejs && useradd --uid 1001 --gid nodejs --system nodejs
+RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001 -G nodejs
 
 WORKDIR /app
 
