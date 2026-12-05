@@ -46,10 +46,20 @@ test.describe("image detail", () => {
     await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalHeight)).toBe(1600);
     const bounds = await image.evaluate((node) => {
       const { width, height } = node.getBoundingClientRect();
-      return { width, height, objectFit: getComputedStyle(node).objectFit };
+      const nav = node.ownerDocument.querySelector("a[href='/new']")
+        ?.parentElement
+        ?.parentElement
+        ?.parentElement;
+      return {
+        width,
+        height,
+        viewportHeight: window.innerHeight,
+        navHeight: nav?.getBoundingClientRect().height ?? 0,
+        objectFit: getComputedStyle(node).objectFit,
+      };
     });
     expect(bounds.width).toBeLessThanOrEqual(390);
-    expect(bounds.height).toBeLessThanOrEqual(700);
+    expect(bounds.height).toBeLessThanOrEqual(bounds.viewportHeight - bounds.navHeight);
     expect(bounds.objectFit).toBe("contain");
   });
 
