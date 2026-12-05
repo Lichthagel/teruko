@@ -11,7 +11,7 @@
     "build"
   ],
   "engines": {
-    "node": ">=21.0.0"
+    "bun": ">=1.4.4"
   },
   "scripts": {
     "dev": "vite dev",
@@ -33,11 +33,12 @@
   },
   "devDependencies": {
     "@lucide/svelte": "catalog:",
-    "@sveltejs/adapter-node": "catalog:",
+    "@sveltejs/adapter-bun": "catalog:",
     "@sveltejs/kit": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@types/node": "catalog:",
     "@urql/svelte": "catalog:",
+    "bun-types": "catalog:",
     "client-css": "workspace:*",
     "client-graphql": "workspace:*",
     "models": "workspace:*",

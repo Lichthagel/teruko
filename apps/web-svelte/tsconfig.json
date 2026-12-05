@@ -3,6 +3,9 @@
     "$app/tsconfig",
     "tsconfig/base.json"
   ],
+  "compilerOptions": {
+    "types": ["bun-types"]
+  },
   "include": [
     "./.svelte-kit/ambient.d.ts",
     "./.svelte-kit/types/**/$types.d.ts",
