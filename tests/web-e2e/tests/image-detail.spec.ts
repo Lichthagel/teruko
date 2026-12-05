@@ -223,6 +223,12 @@ test.describe("image detail", () => {
     const previousBox = await previous.boundingBox();
     const nextBox = await next.boundingBox();
     expect(imageBox && previousBox && nextBox).toBeTruthy();
+    const positioning = (button: typeof previous) => button.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { position: style.position, top: style.top, bottom: style.bottom };
+    });
+    expect(await positioning(previous)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
+    expect(await positioning(next)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
     expect(previousBox!.x).toBeCloseTo(imageBox!.x);
     expect(nextBox!.x + nextBox!.width).toBeCloseTo(imageBox!.x + imageBox!.width);
 

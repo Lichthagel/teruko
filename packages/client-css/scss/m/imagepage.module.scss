@@ -42,7 +42,8 @@
   .image-action > button[data-side-control="previous"],
   .image-action > button[data-side-control="next"] {
     position: absolute;
-    inset-block: 0;
+    top: 0;
+    bottom: 0;
     z-index: 1;
     display: grid;
     width: clamp(3rem, 9vw, 7rem);
