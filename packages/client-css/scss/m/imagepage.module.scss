@@ -24,6 +24,31 @@
     }
   }
 
+  > .image-action {
+    position: relative;
+    grid-area: 1 / 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .image-next {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+  }
+
   > button[data-side-control="previous"],
   > button[data-side-control="next"] {
     z-index: 1;

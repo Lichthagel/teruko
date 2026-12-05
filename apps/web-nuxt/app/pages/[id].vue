@@ -102,12 +102,10 @@ useHead({
       <button v-if="navigationState.canPrevious" type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" @click="navigation.previous()">
         <ChevronLeft />
       </button>
-      <template v-if="data?.image">
-        <button v-if="navigationState.canNext" type="button" aria-label="Next image" data-direction="next" @click="navigation.next()">
-          <img :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
-        </button>
-        <img v-else :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
-      </template>
+      <div :class="styles['image-action']">
+        <img v-if="data?.image" :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
+        <button v-if="navigationState.canNext" :class="styles['image-next']" type="button" aria-label="Next image" data-direction="next" @click="navigation.next()" />
+      </div>
       <button v-if="navigationState.canNext" type="button" aria-label="Next image" data-direction="next" data-side-control="next" @click="navigation.next()">
         <ChevronRight />
       </button>

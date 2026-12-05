@@ -93,29 +93,21 @@
   {#if navigationState.canPrevious}
     <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onclick={() => void navigation.previous()}><ChevronLeft /></button>
   {/if}
-  {#if navigationState.canNext}
-    <button type="button" aria-label="Next image" data-direction="next" onclick={() => void navigation.next()}>
-      {#if image}
-        <img
-          alt={image.title ?? image.filename}
-          class={styles.image}
-          height={image.height}
-          onload={scroll}
-          src={`/img/${image.filename}`}
-          width={image.width}
-        />
-      {/if}
-    </button>
-  {:else if image}
-    <img
-      alt={image.title ?? image.filename}
-      class={styles.image}
-      height={image.height}
-      onload={scroll}
-      src={`/img/${image.filename}`}
-      width={image.width}
-    />
-  {/if}
+  <div class={styles["image-action"]}>
+    {#if image}
+      <img
+        alt={image.title ?? image.filename}
+        class={styles.image}
+        height={image.height}
+        onload={scroll}
+        src={`/img/${image.filename}`}
+        width={image.width}
+      />
+    {/if}
+    {#if navigationState.canNext}
+      <button class={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onclick={() => void navigation.next()} />
+    {/if}
+  </div>
   {#if navigationState.canNext}
     <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onclick={() => void navigation.next()}><ChevronRight /></button>
   {/if}

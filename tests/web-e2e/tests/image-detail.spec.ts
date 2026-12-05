@@ -86,7 +86,7 @@ test.describe("image detail", () => {
       await expectImage(0);
       await next.click();
       await expectImage(1);
-      await page.locator("[data-image-id][aria-busy] img").click();
+      await page.locator("[data-image-id][aria-busy] button[data-direction='next']:not([data-side-control])").click();
       await expectImage(2);
       await previous.click();
       await expectImage(1);
