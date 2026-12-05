@@ -58,7 +58,7 @@ const Gallery: Component = () => {
   return (
     <>
 
-      <div class={styles.gallery} ref={setGallery} style={{ height: `${layout().height}px` }} data-gallery>
+      <div class={styles.gallery} ref={setGallery} style={{ height: `${layout().height}px` }} data-gallery data-gallery-count={images().length}>
         <For each={visibleCards()} keyed={card => card.image.id}>
           {(card) => {
             const [element, setElement] = createSignal<HTMLDivElement>();

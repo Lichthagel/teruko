@@ -3,7 +3,7 @@ import type { ImageSort } from "models";
 import type { ComponentPublicInstance } from "#imports";
 import { useWindowVirtualizer } from "@tanstack/vue-virtual";
 import styles from "client-css/m/gallery.module.scss";
-import { captureGalleryAnchor, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
+import { captureGalleryAnchor, estimateCardSize, imageMeasurementsChanged, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useImages } from "#imports";
 
 const props = defineProps<{
@@ -38,15 +38,27 @@ const virtualizer = useWindowVirtualizer<HTMLElement>(computed(() => ({
   useAnimationFrameWithResizeObserver: true,
 })));
 watch(() => [geometry.value.width, geometry.value.columns, geometry.value.gap], () => virtualizer.value.measure());
+let stopObserving: (() => void) | undefined;
+let stopRestoring: (() => void) | undefined;
+let previousImages = images.value;
+watch(images, (nextImages) => {
+  if (imageMeasurementsChanged(previousImages, nextImages)) {
+    virtualizer.value.measure();
+  }
+  previousImages = nextImages;
+});
+onUnmounted(() => {
+  stopObserving?.();
+  stopRestoring?.();
+});
 onMounted(() => {
   if (gallery.value) {
-    const cleanup = observeGallery(gallery.value, value => geometry.value = value);
-    onUnmounted(cleanup);
+    stopObserving = observeGallery(gallery.value, value => geometry.value = value);
     const index = anchor
       ? images.value.findIndex(image => String(image.id) === anchor.id)
       : -1;
     if (anchor && index >= 0) {
-      onUnmounted(restoreGalleryScroll(virtualizer.value, index, anchor.top));
+      stopRestoring = restoreGalleryScroll(virtualizer.value, index, anchor.top);
     }
   }
 });

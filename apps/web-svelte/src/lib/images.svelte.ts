@@ -93,6 +93,10 @@ export const useImages = (
   };
 
   const refresh = () => {
+    if (fetching) {
+      resetTimeout();
+      return;
+    }
     newQuery(undefined, true);
   };
 

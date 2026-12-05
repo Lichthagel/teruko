@@ -2,7 +2,7 @@ import type { ImageSort } from "models";
 import type { FunctionComponent } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import styles from "client-css/m/gallery.module.scss";
-import { captureGalleryAnchor, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
+import { captureGalleryAnchor, estimateCardSize, imageMeasurementsChanged, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useEffect, useRef, useState } from "react";
 import { useImages } from "#/hooks/useImages";
 import ErrorMessage from "../status/ErrorMessage";
@@ -42,6 +42,13 @@ const Gallery: FunctionComponent<{
     geometry.gap,
     virtualizer,
   ]);
+  const previousImagesRef = useRef(result.images);
+  useEffect(() => {
+    if (imageMeasurementsChanged(previousImagesRef.current, result.images)) {
+      virtualizer.measure();
+    }
+    previousImagesRef.current = result.images;
+  }, [result.images, virtualizer]);
 
   const anchor = result.anchor;
   const restoreIndex = anchor
@@ -84,6 +91,7 @@ const Gallery: FunctionComponent<{
             className={styles.gallery}
             ref={galleryRef}
             data-gallery
+            data-gallery-count={images.length}
             style={{
               height: virtualizer.getTotalSize(),
             }}

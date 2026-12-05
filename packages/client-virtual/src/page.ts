@@ -10,7 +10,13 @@ export const mergeGalleryPage = <T extends GalleryEdge>(
 ): Page<T> => {
   if (cursor) {
     const seen = new Set(previous.edges.map(edge => edge.node.id));
-    const added = edges.filter(edge => !seen.has(edge.node.id));
+    const added = edges.filter((edge) => {
+      if (seen.has(edge.node.id)) {
+        return false;
+      }
+      seen.add(edge.node.id);
+      return true;
+    });
 
     if (!added.length) {
       return { edges: previous.edges, hasNextPage: false };

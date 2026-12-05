@@ -4,7 +4,7 @@
   import { afterNavigate, disableScrollHandling } from "$app/navigation";
   import { createWindowVirtualizer } from "@tanstack/svelte-virtual";
   import styles from "client-css/m/gallery.module.scss";
-  import { captureGalleryAnchor, cardMeasurementsChanged, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, readGallery, restoreGalleryScroll } from "client-virtual";
+  import { captureGalleryAnchor, cardMeasurementsChanged, estimateCardSize, imageMeasurementsChanged, initialGeometry, isNearGalleryEnd, observeGallery, readGallery, restoreGalleryScroll } from "client-virtual";
   import { onMount, untrack } from "svelte";
   import { get } from "svelte/store";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
@@ -33,6 +33,7 @@
 
   let geometry = $state(initialGeometry);
   let previousGeometry = initialGeometry;
+  let previousImages = [] as typeof result.images;
   const virtualizer = createWindowVirtualizer<HTMLElement>({
     count: 0,
     estimateSize: () => 300,
@@ -54,10 +55,11 @@
         overscan: 3,
         useAnimationFrameWithResizeObserver: true,
       });
-      if (cardMeasurementsChanged(previousGeometry, current)) {
+      if (cardMeasurementsChanged(previousGeometry, current) || imageMeasurementsChanged(previousImages, images)) {
         instance.measure();
       }
       previousGeometry = current;
+      previousImages = images;
     });
   });
 
@@ -90,7 +92,7 @@
 </script>
 
 {#if result.images}
-  <div class={styles.gallery} style:height="{$virtualizer.getTotalSize()}px" use:galleryAction data-gallery>
+  <div class={styles.gallery} style:height="{$virtualizer.getTotalSize()}px" use:galleryAction data-gallery data-gallery-count={result.images.length}>
     {#each $virtualizer.getVirtualItems() as item (item.key)}
       <div
         class={styles["virtual-item"]}

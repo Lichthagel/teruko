@@ -131,6 +131,71 @@ test.describe("gallery", () => {
     }).toBe(true);
   });
 
+  test("deduplicates image IDs repeated within one page", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
+    await page.route(/\/img\/image_(\d+)\.jpg$/, route => route.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"600\"/>" }));
+    await page.route(/\/graphql(?:\?|$)/, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const body = request.method() === "POST"
+        ? request.postDataJSON()
+        : undefined;
+      const operation = body?.operationName ?? url.searchParams.get("operationName");
+      if (operation !== "Images") {
+        await route.continue();
+        return;
+      }
+      const variables = body?.variables ?? JSON.parse(url.searchParams.get("variables") ?? "{}");
+      const start = Number(variables.after ?? 0);
+      const repeated = start === 20;
+      const edges = Array.from({ length: 20 }, (_, index) => {
+        const id = repeated
+          ? 44
+          : 64 - start - index;
+        return {
+          __typename: "ImageEdge",
+          cursor: String(start + index + 1),
+          node: {
+            __typename: "Image",
+            id,
+            title: `Image ${id}`,
+            filename: `image_${String(id).padStart(3, "0")}.jpg`,
+            source: null,
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z",
+            width: 400,
+            height: 600,
+            tags: [],
+          },
+        };
+      });
+      await route.fulfill({
+        json: {
+          data: {
+            images: {
+              __typename: "ImageConnection",
+              edges,
+              pageInfo: {
+                __typename: "PageInfo",
+                startCursor: edges[0]!.cursor,
+                endCursor: edges.at(-1)!.cursor,
+                hasPreviousPage: start > 0,
+                hasNextPage: !repeated && start + edges.length < 64,
+              },
+            },
+          },
+        },
+      });
+    });
+
+    await page.goto("/");
+    const gallery = page.locator("[data-gallery]");
+    await expect.poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      return Number(await gallery.getAttribute("data-gallery-count"));
+    }).toBe(21);
+  });
+
   test("renders navigation and image cards", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
     await page.goto("/");

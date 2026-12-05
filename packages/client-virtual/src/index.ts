@@ -29,6 +29,16 @@ export const estimateCardSize = (image: Image | undefined, geometry: GalleryGeom
   return width * image.height / image.width + tagsHeight + geometry.gap;
 };
 
+export const imageMeasurementsChanged = (previous: readonly Image[], next: readonly Image[]) =>
+  previous.some((image, index) => {
+    const updated = next[index];
+    return !updated
+      || image.id !== updated.id
+      || image.width !== updated.width
+      || image.height !== updated.height
+      || !!image.tags?.some(tag => !tag.slug.startsWith("artist_")) !== !!updated.tags?.some(tag => !tag.slug.startsWith("artist_"));
+  });
+
 export const observeGallery = (element: HTMLElement, notify: (geometry: GalleryGeometry) => void) => {
   let previous = initialGeometry;
   const update = () => {
@@ -132,10 +142,10 @@ export class GalleryVirtualizer<TImage extends Image> {
   }
 
   setImages(images: readonly TImage[], scrollPaddingStart: number) {
-    const replacesItems = this.images.some((image, index) => image.id !== images[index]?.id);
+    const resetMeasurements = imageMeasurementsChanged(this.images, images);
     this.images = images;
     // The core caches masonry positions by index; only appends preserve those positions.
-    this.updateOptions(replacesItems, scrollPaddingStart);
+    this.updateOptions(resetMeasurements, scrollPaddingStart);
   }
 
   mount(element: HTMLElement) {

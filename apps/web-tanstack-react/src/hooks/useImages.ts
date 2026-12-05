@@ -44,9 +44,14 @@ export const useImages = (
   const [anchor, setAnchor] = useState<GalleryAnchor>();
   const initialQueryRef = useRef<typeof newQuery | undefined>(undefined);
   const activeRequestRef = useRef<symbol | undefined>(undefined);
+  const filterKey = JSON.stringify([tags, sort]);
+  const [fetchingRequest, setFetchingRequest] = useState<{ filterKey: string; request: symbol }>();
+  const [queryError, setQueryError] = useState<{ filterKey: string; error: CombinedError }>();
 
-  const [fetching, setFetching] = useState(false);
-  const [error, setError] = useState<CombinedError>();
+  const fetching = fetchingRequest?.filterKey === filterKey && fetchingRequest.request === activeRequestRef.current;
+  const error = queryError?.filterKey === filterKey
+    ? queryError.error
+    : undefined;
 
   const { edges, hasNextPage } = page;
   const images = useMemo(() => edges.map(edge => edge.node), [edges]);
@@ -54,7 +59,8 @@ export const useImages = (
   const newQuery = useCallback((cursor?: string, refresh = false) => {
     const request = Symbol("gallery request");
     activeRequestRef.current = request;
-    setFetching(true);
+    setFetchingRequest({ filterKey, request });
+    setQueryError(undefined);
 
     client
       .executeQuery(getRequest(tags, sort, cursor), {
@@ -71,17 +77,23 @@ export const useImages = (
           setPage(previous => mergeGalleryPage(previous, edges, last ? pageInfo.hasPreviousPage : pageInfo.hasNextPage, last ? before : after));
         }
         activeRequestRef.current = undefined;
-        setFetching(false);
-        setError(res.error);
+        setFetchingRequest(current => current?.request === request
+          ? undefined
+          : current);
+        setQueryError(res.error
+          ? { filterKey, error: res.error }
+          : undefined);
       })
       .catch((queryError: CombinedError) => {
         if (activeRequestRef.current === request) {
           activeRequestRef.current = undefined;
-          setFetching(false);
-          setError(queryError);
+          setFetchingRequest(current => current?.request === request
+            ? undefined
+            : current);
+          setQueryError({ filterKey, error: queryError });
         }
       });
-  }, [client, sort, tags]);
+  }, [client, filterKey, sort, tags]);
 
   useEffect(() => {
     initialQueryRef.current ??= newQuery;
