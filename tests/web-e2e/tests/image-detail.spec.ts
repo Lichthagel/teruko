@@ -34,6 +34,25 @@ test.describe("image detail", () => {
     }
   });
 
+  test("keeps tall detail images within the viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"1600\"/>",
+    }));
+    await page.goto(`/${seededImage.id}`);
+
+    const image = page.locator(`img[src="/img/${seededImage.filename}"]`);
+    await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalHeight)).toBe(1600);
+    const bounds = await image.evaluate((node) => {
+      const { width, height } = node.getBoundingClientRect();
+      return { width, height, objectFit: getComputedStyle(node).objectFit };
+    });
+    expect(bounds.width).toBeLessThanOrEqual(390);
+    expect(bounds.height).toBeLessThanOrEqual(700);
+    expect(bounds.objectFit).toBe("contain");
+  });
+
   for (const sort of ["NEWEST", "OLDEST", "RANDOM"] as const) {
     test(`navigates through the ${sort} gallery order`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
