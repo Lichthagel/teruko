@@ -90,12 +90,8 @@ $page-gutter: variables.$size-4;
 
 .image {
   width: 100%;
-  height: calc(100vh - variables.$nav-bar-height);
+  height: 100vh;
   object-fit: contain;
-
-  @supports (height: 100dvh) {
-    height: calc(100dvh - variables.$nav-bar-height);
-  }
 }
 
 .meta-container {

@@ -1,9 +1,11 @@
 @use "../variables";
 
+$bar-height: 4rem;
+
 .bar {
   display: flex;
   align-items: center;
-  min-height: variables.$nav-bar-height;
+  min-height: $bar-height;
   width: 100%;
 }
 
