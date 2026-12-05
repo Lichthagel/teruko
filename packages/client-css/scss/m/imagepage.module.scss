@@ -51,6 +51,21 @@
   > [role="status"] {
     text-align: center;
   }
+
+  @media (hover: hover) {
+    > button:first-child,
+    > button:last-of-type {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    &:hover > button:first-child,
+    &:hover > button:last-of-type,
+    &:focus-within > button:first-child,
+    &:focus-within > button:last-of-type {
+      opacity: 1;
+    }
+  }
 }
 
 .image {
