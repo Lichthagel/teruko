@@ -3,17 +3,18 @@
 .gitignore
 
 # Node modules
-node_modules
-.pnpm-store
+**/node_modules
 
 # Build outputs
-dist
-build
+**/dist
+**/build
+**/.nuxt
+**/.output
 .turbo
 
 # Dependencies
 .next
-.svelte-kit
+**/.svelte-kit
 
 # IDE/Editor
 .vscode
