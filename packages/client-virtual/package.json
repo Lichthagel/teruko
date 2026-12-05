@@ -1,0 +1,23 @@
+{
+  "name": "client-virtual",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@tanstack/virtual-core": "catalog:"
+  },
+  "devDependencies": {
+    "@typescript/native": "catalog:",
+    "tsconfig": "workspace:*"
+  }
+}
