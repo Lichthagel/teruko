@@ -204,6 +204,35 @@ test.describe("image detail", () => {
     await expect(page).toHaveURL(new RegExp(`/${seededImage.id}$`));
   });
 
+  test("reveals the side chevrons only over their image edges", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.goto(`/${seededImage.id}`);
+    const viewer = page.locator("[data-image-id][aria-busy]");
+    const previous = viewer.locator("button[data-direction='previous']");
+    const next = viewer.locator("button[data-direction='next']").last();
+    const opacity = (button: typeof previous) => button.evaluate(node => getComputedStyle(node).opacity);
+    const imageBox = await viewer.locator("img").boundingBox();
+    const previousBox = await previous.boundingBox();
+    const nextBox = await next.boundingBox();
+    expect(imageBox && previousBox && nextBox).toBeTruthy();
+
+    await page.mouse.move(imageBox!.x + imageBox!.width / 2, imageBox!.y + imageBox!.height / 2);
+    await expect.poll(() => opacity(previous)).toBe("0");
+    await expect.poll(() => opacity(next)).toBe("0");
+
+    await page.mouse.move(previousBox!.x + previousBox!.width / 2, previousBox!.y + previousBox!.height / 2);
+    await expect.poll(() => opacity(previous)).toBe("1");
+    await expect.poll(() => opacity(next)).toBe("0");
+
+    await page.mouse.move(nextBox!.x + nextBox!.width / 2, nextBox!.y + nextBox!.height / 2);
+    await expect.poll(() => opacity(previous)).toBe("0");
+    await expect.poll(() => opacity(next)).toBe("1");
+  });
+
   test("replaces detail history while navigating and returns to the gallery", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
     await page.route("**/img/*", route => route.fulfill({

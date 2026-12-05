@@ -28,16 +28,14 @@
   > button:last-of-type {
     z-index: 1;
     display: grid;
-    width: 44px;
-    margin-inline: variables.$size-1;
+    width: clamp(3rem, 9vw, 7rem);
+    margin: 0;
+    align-self: stretch;
     place-items: center;
-    border-radius: variables.$radius;
-    background: var(--base);
+    background: linear-gradient(90deg, var(--base), transparent);
     color: var(--text);
-
-    &:disabled {
-      opacity: .25;
-    }
+    opacity: 0;
+    transition: opacity 0.2s ease;
   }
 
   > button:first-child {
@@ -46,6 +44,7 @@
 
   > button:last-of-type {
     justify-self: end;
+    background: linear-gradient(270deg, var(--base), transparent);
   }
 
   > [role="status"] {
@@ -53,16 +52,17 @@
   }
 
   @media (hover: hover) {
+    > button:first-child:hover,
+    > button:last-of-type:hover,
+    > button:first-child:focus-visible,
+    > button:last-of-type:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  @media (hover: none) {
     > button:first-child,
     > button:last-of-type {
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    &:hover > button:first-child,
-    &:hover > button:last-of-type,
-    &:focus-within > button:first-child,
-    &:focus-within > button:last-of-type {
       opacity: 1;
     }
   }
