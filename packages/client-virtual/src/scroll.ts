@@ -4,8 +4,17 @@ import type { Page } from "./page.js";
 export type GalleryAnchor = { id: string; top: number };
 
 const historyKey = "terukoGallery";
-const snapshots = new Map<number, { filters: string; anchor: GalleryAnchor; page: Page<unknown> }>();
+type GallerySnapshot = {
+  filters: string;
+  tags: readonly string[];
+  sort: string;
+  anchor: GalleryAnchor;
+  page: Page<unknown>;
+  returnTo?: string;
+};
+const snapshots = new Map<number, GallerySnapshot>();
 let nextKey = 0;
+let activeSnapshotKey: number | undefined;
 
 export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefined => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -35,9 +44,12 @@ export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly
   snapshots.delete(key);
   snapshots.set(key, {
     filters: JSON.stringify([tags, sort]),
+    tags,
+    sort,
     anchor,
     page,
   });
+  activeSnapshotKey = key;
   if (snapshots.size > 10) {
     snapshots.delete(snapshots.keys().next().value!);
   }
@@ -49,7 +61,40 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
   }
   const snapshot = snapshots.get(window.history.state?.[historyKey]);
   if (snapshot?.filters === JSON.stringify([tags, sort])) {
-    return { anchor: snapshot.anchor, page: snapshot.page as Page<T> };
+    activeSnapshotKey = window.history.state?.[historyKey];
+    return {
+      anchor: snapshot.returnTo
+        ? { id: snapshot.returnTo, top: 16 }
+        : snapshot.anchor,
+      page: snapshot.page as Page<T>,
+    };
+  }
+  activeSnapshotKey = undefined;
+};
+
+export const readActiveGallery = <T>() => {
+  const snapshot = activeSnapshotKey === undefined
+    ? undefined
+    : snapshots.get(activeSnapshotKey);
+  return snapshot
+    ? {
+        tags: snapshot.tags,
+        sort: snapshot.sort,
+        page: snapshot.page as Page<T>,
+      }
+    : undefined;
+};
+
+export const updateActiveGallery = <T>(page: Page<T>, returnTo?: string | number) => {
+  const snapshot = activeSnapshotKey === undefined
+    ? undefined
+    : snapshots.get(activeSnapshotKey);
+  if (!snapshot) {
+    return;
+  }
+  snapshot.page = page;
+  if (returnTo !== undefined) {
+    snapshot.returnTo = String(returnTo);
   }
 };
 

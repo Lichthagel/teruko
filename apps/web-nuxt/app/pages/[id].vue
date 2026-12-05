@@ -1,18 +1,37 @@
 <script setup lang="ts">
 import { DownloadIcon } from "@lucide/vue";
-import { useQuery } from "@urql/vue";
+import { useClientHandle, useQuery } from "@urql/vue";
 import styles from "client-css/m/imagepage.module.scss";
+import { createImageNavigation } from "client-graphql/gallery-navigation";
 import { Image } from "client-graphql/snippets";
 
-const route = useRoute();
+definePageMeta({
+  scrollToTop: (to, from) => to.name !== from.name,
+});
 
-const id = route.params.id as string;
+const route = useRoute();
+const { client } = useClientHandle();
+const navigation = createImageNavigation(client, () => Number(route.params.id), id => navigateTo(`/${id}`));
+const progress = shallowRef(navigation.getSnapshot());
+const navigationState = computed(() => navigation.getState(progress.value));
+let unsubscribe: (() => void) | undefined;
+onMounted(() => {
+  unsubscribe = navigation.subscribe(() => {
+    progress.value = navigation.getSnapshot();
+  });
+  window.addEventListener("keydown", navigation.keydown);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", navigation.keydown);
+  unsubscribe?.();
+  navigation.dispose();
+});
 
 const result = useQuery({
   query: Image,
-  variables: {
-    id: Number.parseInt(id),
-  },
+  variables: computed(() => ({
+    id: Number.parseInt(route.params.id as string),
+  })),
 });
 
 const {
@@ -45,15 +64,21 @@ useHead({
 
 <template>
   <div>
+    <div :class="styles.viewer" :data-image-id="data?.image?.id" :aria-busy="navigationState.loading">
+      <button type="button" aria-label="Previous image" data-direction="previous" :disabled="!navigationState.canPrevious" @click="navigation.previous()">
+        &lt;
+      </button>
+      <button type="button" aria-label="Next image" data-direction="next" :disabled="!navigationState.canNext" @click="navigation.next()">
+        <img v-if="data?.image" :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
+      </button>
+      <button type="button" aria-label="Next image" data-direction="next" :disabled="!navigationState.canNext" @click="navigation.next()">
+        &gt;
+      </button>
+      <span role="status">{{ navigationState.error }}</span>
+    </div>
     <div
       v-if="data && data.image"
     >
-      <img
-        :class="styles.image"
-        :src="`/img/${data.image.filename}`"
-        @load="scroll"
-      >
-
       <div class="container">
         <div :class="styles['meta-container']">
           <div :class="styles['meta-title']">
