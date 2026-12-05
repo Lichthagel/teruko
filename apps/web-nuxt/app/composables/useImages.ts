@@ -1,11 +1,13 @@
 import type { CombinedError, OperationResult } from "@urql/vue";
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
+import type { GalleryAnchor } from "client-virtual";
 import type { ImageSort } from "models";
 import {
   createRequest,
   useClientHandle,
 } from "@urql/vue";
 import { Images } from "client-graphql/snippets";
+import { mergeGalleryPage, readGallery, saveGallery } from "client-virtual";
 
 const getRequest = (
   tags: readonly string[],
@@ -44,62 +46,21 @@ export const useImages = (
   const stale = ref(false);
   const error = ref<CombinedError>();
 
-  const edges = ref<ImagesResult["images"]["edges"]>([]);
-  const hasNextPage = ref(true);
+  const saved = readGallery<ImagesResult["images"]["edges"][number]>(tags.value, sort.value);
+  const page = shallowRef(saved?.page ?? { edges: [], hasNextPage: true });
 
-  let filtersChanged = true;
+  let filtersChanged = !saved;
+  let requestId = 0;
 
   const handleChange = (res: OperationResult<ImagesResult, ImagesArgs>): void => {
     if (res.data) {
-      const usedCursor = res.operation.variables.last
-        ? res.operation.variables.before
-        : res.operation.variables.after;
-
-      const { edges: newEdges, pageInfo } = res.data.images;
-
-      edges.value = ((prevEdges) => {
-        if (newEdges.length > 0) {
-          if (filtersChanged) {
-            filtersChanged = false;
-            return newEdges;
-          }
-
-          if (usedCursor) {
-            const idx = prevEdges.findIndex(
-              edge => edge.cursor === usedCursor,
-            );
-
-            if (idx >= 0) {
-              const previousKept = prevEdges.slice(0, idx + 1);
-              const filteredNewEdges = newEdges.filter(edge => !previousKept.some(prev => prev.node.id === edge.node.id));
-
-              return [
-                ...previousKept,
-                ...filteredNewEdges,
-              ];
-            } else {
-              return newEdges;
-            }
-          } else {
-            const idx = prevEdges.findIndex(
-              image => image.cursor === newEdges.at(-1)?.cursor,
-            );
-
-            return idx === -1
-              ? newEdges
-              : [
-                  ...newEdges,
-                  ...prevEdges.slice(idx + 1),
-                ];
-          }
-        }
-
-        return prevEdges;
-      })(edges.value);
-
-      hasNextPage.value = res.operation.variables.last
-        ? pageInfo.hasPreviousPage
-        : pageInfo.hasNextPage;
+      const { before, after, last } = res.operation.variables;
+      const { edges, pageInfo } = res.data.images;
+      const previous = filtersChanged
+        ? { edges: [], hasNextPage: true }
+        : page.value;
+      page.value = mergeGalleryPage(previous, edges, last ? pageInfo.hasPreviousPage : pageInfo.hasNextPage, last ? before : after);
+      filtersChanged = false;
     }
 
     fetching.value = false;
@@ -114,6 +75,8 @@ export const useImages = (
   };
 
   const newQuery = (cursor?: string, refresh = false) => {
+    const id = ++requestId;
+    cancelTimeout();
     stale.value = false;
     fetching.value = true;
     error.value = undefined;
@@ -123,15 +86,23 @@ export const useImages = (
         requestPolicy: refresh ? "network-only" : "cache-first",
       })
       .toPromise()
-      .then(handleChange)
+      .then((res) => {
+        if (id === requestId) {
+          handleChange(res);
+        }
+      })
       .catch((error_: CombinedError) => {
-        error.value = error_;
+        if (id === requestId) {
+          fetching.value = false;
+          error.value = error_;
+        }
       });
   };
 
   const fetchMore = () => {
-    if (!fetching.value && !error.value && hasNextPage.value) {
-      newQuery(edges.value.at(-1)?.cursor);
+    const cursor = page.value.edges.at(-1)?.cursor;
+    if (cursor && !fetching.value && !error.value && page.value.hasNextPage) {
+      newQuery(cursor);
     }
   };
 
@@ -149,7 +120,7 @@ export const useImages = (
   const resetTimeout = () => {
     globalThis.clearTimeout(timeoutId.value);
 
-    if (!fetching.value && !stale.value && sort.value === "NEWEST") {
+    if (!fetching.value && !stale.value && !error.value && sort.value === "NEWEST") {
       timeoutId.value = globalThis.setTimeout(refresh, 20_000);
     }
   };
@@ -157,23 +128,25 @@ export const useImages = (
   watch(fetching, resetTimeout);
   watch(stale, resetTimeout);
 
-  watchEffect(() => {
+  watch([tags, sort], () => {
     filtersChanged = true;
     newQuery();
-
-    return () => {
-      clearTimeout(timeoutId.value);
-    };
+  }, { immediate: !saved });
+  if (saved) {
+    resetTimeout();
+  }
+  onScopeDispose(() => {
+    requestId++;
+    cancelTimeout();
   });
 
-  watch(tags, () => newQuery());
-  watch(sort, () => newQuery());
-
   return {
-    images: computed(() => edges.value.map(edge => edge.node)),
+    images: computed(() => page.value.edges.map(edge => edge.node)),
     fetching,
     error,
     stale,
     fetchMore,
+    anchor: saved?.anchor,
+    saveScroll: (anchor: GalleryAnchor | undefined) => saveGallery(anchor, tags.value, sort.value, page.value),
   };
 };

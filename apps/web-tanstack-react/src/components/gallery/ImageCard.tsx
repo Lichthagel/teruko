@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import styles from "client-css/m/gallery.module.scss";
 import { useFilters } from "#/stores/filters";
 
-const ImageCard: FunctionComponent<{ image: ImageExt }> = ({ image }) => {
+const ImageCard: FunctionComponent<{ image: ImageExt; onOpen: (event: MouseEvent) => void }> = ({ image, onOpen }) => {
   const { setTags } = useFilters();
 
   const onTagClick = (slug: string) => {
@@ -14,6 +14,7 @@ const ImageCard: FunctionComponent<{ image: ImageExt }> = ({ image }) => {
   return (
     <div className={styles.card}>
       <Link
+        onClick={event => onOpen(event.nativeEvent)}
         to="/$id"
         params={{
           id: image.id.toString(),

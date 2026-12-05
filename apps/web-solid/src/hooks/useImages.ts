@@ -1,10 +1,12 @@
 import type { CombinedError, OperationResult } from "@urql/core";
 import type { ImagesArgs, ImagesResult } from "client-graphql/snippets";
+import type { GalleryAnchor, Page } from "client-virtual";
 import type { ImageSort } from "models";
 import type { Accessor } from "solid-js";
 import { createRequest } from "@urql/core";
 import { urqlClient } from "client-graphql";
 import { Images } from "client-graphql/snippets";
+import { mergeGalleryPage, readGallery, saveGallery } from "client-virtual";
 import { createEffect, createMemo, createSignal } from "solid-js";
 
 const getRequest = (
@@ -36,59 +38,19 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
   const [fetching, setFetching] = createSignal(false);
   const [error, setError] = createSignal<CombinedError>();
 
-  const [edges, setEdges] = createSignal<ImagesResult["images"]["edges"]>([]);
-  const [hasNextPage, setHasNextPage] = createSignal(true);
+  const [page, setPage] = createSignal<Page<ImagesResult["images"]["edges"][number]>>({ edges: [], hasNextPage: true });
+  const [anchor, setAnchor] = createSignal<GalleryAnchor>();
+  let mounted = false;
   let requestId = 0;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-  const images = createMemo(() => edges()?.map(edge => edge.node) ?? []);
+  const images = createMemo(() => page().edges.map(edge => edge.node));
 
   const handleResult = (result: OperationResult<ImagesResult, ImagesArgs>) => {
     if (result.data) {
-      const usedCursor = result.operation.variables.last
-        ? result.operation.variables.before
-        : result.operation.variables.after;
-
-      const { edges: newEdges, pageInfo } = result.data.images;
-
-      setEdges((prevEdges) => {
-        if (newEdges.length > 0) {
-          if (usedCursor) {
-            const idx = prevEdges.findIndex(
-              edge => edge.cursor === usedCursor,
-            );
-
-            if (idx >= 0) {
-              const previousKept = prevEdges.slice(0, idx + 1);
-              const filteredNewEdges = newEdges.filter(edge => !previousKept.some(prev => prev.node.id === edge.node.id));
-
-              return [
-                ...previousKept,
-                ...filteredNewEdges,
-              ];
-            } else {
-              return newEdges;
-            }
-          } else {
-            const idx = prevEdges.findIndex(
-              image => image.cursor === newEdges.at(-1)?.cursor,
-            );
-
-            return idx === -1
-              ? newEdges
-              : [
-                  ...newEdges,
-                  ...prevEdges.slice(idx + 1),
-                ];
-          }
-        }
-
-        return usedCursor
-          ? prevEdges
-          : [];
-      });
-
-      setHasNextPage(result.operation.variables.last ? pageInfo.hasPreviousPage : pageInfo.hasNextPage);
+      const { before, after, last } = result.operation.variables;
+      const { edges, pageInfo } = result.data.images;
+      setPage(previous => mergeGalleryPage(previous, edges, last ? pageInfo.hasPreviousPage : pageInfo.hasNextPage, last ? before : after));
     }
 
     setFetching(false);
@@ -111,8 +73,8 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
           return;
         }
         handleResult(result);
-        if (!result.error && !result.stale && currentSort === "NEWEST") {
-          timeoutId = setTimeout(newQuery, 20_000, currentTags, currentSort, undefined, true);
+        if (id === requestId && !result.error && !result.stale && currentSort === "NEWEST") {
+          scheduleRefresh(currentTags, currentSort);
         }
       })
       .catch((error: CombinedError) => {
@@ -123,12 +85,25 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
       });
   };
 
+  const scheduleRefresh = (currentTags: readonly string[], currentSort: ImageSort) => {
+    timeoutId = setTimeout(newQuery, 20_000, currentTags, currentSort, undefined, true);
+  };
+
   createEffect(() => [
     tags(),
     sort(),
   ] as const, ([currentTags, currentSort]) => {
-    setEdges([]);
-    newQuery(currentTags, currentSort);
+    const saved = mounted
+      ? undefined
+      : readGallery<ImagesResult["images"]["edges"][number]>(currentTags, currentSort);
+    mounted = true;
+    setAnchor(saved?.anchor);
+    setPage(saved?.page ?? { edges: [], hasNextPage: true });
+    if (!saved) {
+      newQuery(currentTags, currentSort);
+    } else if (currentSort === "NEWEST" && !fetching()) {
+      scheduleRefresh(currentTags, currentSort);
+    }
     return () => {
       requestId++;
       clearTimeout(timeoutId);
@@ -136,11 +111,21 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
   });
 
   const fetchMore = () => {
-    const cursor = edges().at(-1)?.cursor;
-    if (cursor && hasNextPage() && !error() && !fetching()) {
+    const { edges, hasNextPage } = page();
+    const cursor = edges.at(-1)?.cursor;
+    if (cursor && hasNextPage && !error() && !fetching()) {
       newQuery(tags(), sort(), cursor);
     }
   };
 
-  return { images, fetching, error, fetchMore };
+  const saveScroll = (anchor: GalleryAnchor | undefined) => saveGallery(anchor, tags(), sort(), page());
+
+  return {
+    images,
+    fetching,
+    error,
+    fetchMore,
+    anchor,
+    saveScroll,
+  };
 };
