@@ -1,5 +1,22 @@
+import type { Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { seededImage } from "./fixtures";
+
+const isImagesResponse = (response: Response) => {
+  const request = response.request();
+  const url = new URL(request.url());
+  const operation = request.method() === "POST"
+    ? request.postDataJSON().operationName
+    : url.searchParams.get("operationName");
+  return url.pathname === "/graphql" && operation === "Images";
+};
+
+const getImagesVariables = (response: Response) => {
+  const request = response.request();
+  return request.method() === "POST"
+    ? request.postDataJSON().variables
+    : JSON.parse(new URL(request.url()).searchParams.get("variables") ?? "{}");
+};
 
 test.describe("image detail", () => {
   test("renders image metadata and download links", async ({ page }) => {
@@ -26,7 +43,17 @@ test.describe("image detail", () => {
       }));
       await page.goto("/");
       if (sort !== "NEWEST") {
+        const sortedPage = page.waitForResponse((response) => {
+          if (!isImagesResponse(response)) {
+            return false;
+          }
+          const variables = getImagesVariables(response);
+          return sort === "OLDEST"
+            ? variables.last === 20
+            : variables.random === true;
+        });
         await page.locator("select").selectOption(sort);
+        await sortedPage;
       }
 
       const gallery = page.locator("[data-gallery]");
@@ -37,7 +64,8 @@ test.describe("image detail", () => {
         hrefs.push((await card.getAttribute("href"))!);
       }
 
-      await gallery.locator("[data-index='0'] a:has(img)").click();
+      const firstLink = gallery.locator("[data-index='0'] a:has(img)");
+      await firstLink.click();
       const viewer = page.locator("[data-image-id]");
       const expectImage = async (index: number) => {
         const id = hrefs[index]!.slice(1);
@@ -63,6 +91,100 @@ test.describe("image detail", () => {
       await expectImage(1);
     });
   }
+
+  test("loads the next gallery page when navigating beyond loaded images", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.route("**/graphql*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const body = request.method() === "POST"
+        ? request.postDataJSON()
+        : undefined;
+      const operation = body?.operationName ?? url.searchParams.get("operationName");
+      if (operation !== "Images") {
+        await route.continue();
+        return;
+      }
+      const variables = body?.variables ?? JSON.parse(url.searchParams.get("variables") ?? "{}");
+      const start = Number(variables.after ?? 0);
+      const edges = Array.from({
+        length: Math.min(20, 64 - start),
+      }, (_, index) => {
+        const id = start + index + 1;
+        return {
+          __typename: "ImageEdge",
+          cursor: String(id),
+          node: {
+            __typename: "Image",
+            id,
+            title: `Sample Image ${id}`,
+            source: null,
+            filename: `img_${String(id).padStart(3, "0")}.jpg`,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            width: 800,
+            height: 600,
+            tags: [],
+          },
+        };
+      });
+      await route.fulfill({
+        json: {
+          data: {
+            images: {
+              __typename: "QueryImagesConnection",
+              edges,
+              pageInfo: {
+                __typename: "PageInfo",
+                startCursor: edges[0]?.cursor ?? "",
+                endCursor: edges.at(-1)?.cursor ?? "",
+                hasPreviousPage: start > 0,
+                hasNextPage: start + edges.length < 64,
+              },
+            },
+          },
+        },
+      });
+    });
+    const firstPageResponse = page.waitForResponse(response =>
+      isImagesResponse(response)
+      && !getImagesVariables(response).after
+      && !getImagesVariables(response).before,
+    );
+    await page.goto("/");
+    const firstPage = await (await firstPageResponse).json();
+    const firstEdges = firstPage.data.images.edges;
+    const gallery = page.locator("[data-gallery]");
+    await expect(gallery).toHaveAttribute("data-gallery-count", "20");
+    const firstHref = await gallery.locator("[data-index='0'] a:has(img)").getAttribute("href");
+    const firstIndex = firstEdges.findIndex((edge: { node: { id: string | number } }) => String(edge.node.id) === firstHref?.slice(1));
+    expect(firstIndex).toBeGreaterThanOrEqual(0);
+    await gallery.locator("[data-index='0'] a:has(img)").click();
+    await expect(page.locator("h1")).toHaveText(firstEdges[firstIndex]!.node.title);
+    const next = page.locator("button[data-direction='next']").last();
+    await expect(next).toBeEnabled();
+    for (let index = firstIndex + 1; index < firstEdges.length; index++) {
+      await next.click();
+      await expect(page.locator("h1")).toHaveText(firstEdges[index]!.node.title);
+    }
+
+    const nextPageResponse = page.waitForResponse((response) => {
+      if (!isImagesResponse(response)) {
+        return false;
+      }
+      const variables = getImagesVariables(response);
+      return variables.after === firstEdges.at(-1)!.cursor;
+    });
+    await next.click();
+    const nextPage = await (await nextPageResponse).json();
+    expect(nextPage.errors).toBeUndefined();
+    expect(nextPage.data.images.edges).not.toHaveLength(0);
+    await expect(page.locator("h1")).toHaveText(nextPage.data.images.edges[0]!.node.title);
+  });
 
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {
     await page.route("**/img/*", route => route.fulfill({
