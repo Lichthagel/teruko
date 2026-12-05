@@ -1,9 +1,9 @@
 import type { VirtualItem } from "@tanstack/virtual-core";
 import { observeWindowOffset, observeWindowRect, Virtualizer, windowScroll } from "@tanstack/virtual-core";
 
-import { captureGalleryAnchor } from "./scroll.js";
-
-export { captureGalleryAnchor, readGallery, restoreGalleryScroll, saveGallery } from "./scroll.js";
+export { isNearGalleryEnd, mergeGalleryPage } from "./page.js";
+export type { Page } from "./page.js";
+export { captureGalleryAnchor, hasGallerySnapshot, readGallery, restoreGalleryScroll, saveGallery } from "./scroll.js";
 export type { GalleryAnchor } from "./scroll.js";
 
 export type Image = { id: string | number; width: number; height: number; tags?: readonly unknown[] | null };
@@ -175,8 +175,6 @@ export class GalleryVirtualizer<TImage extends Image> {
   measureElement = (element: HTMLElement | null) => {
     this.virtualizer.measureElement(element);
   };
-
-  captureAnchor = (event: MouseEvent) => captureGalleryAnchor(event, this.virtualizer);
 
   scrollToIndex: Virtualizer<Window, HTMLElement>["scrollToIndex"] = (...args) => this.virtualizer.scrollToIndex(...args);
 

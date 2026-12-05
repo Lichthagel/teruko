@@ -2,7 +2,7 @@ import type { ImageSort } from "models";
 import type { FunctionComponent } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import styles from "client-css/m/gallery.module.scss";
-import { captureGalleryAnchor, estimateCardSize, initialGeometry, observeGallery, restoreGalleryScroll } from "client-virtual";
+import { captureGalleryAnchor, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useEffect, useRef, useState } from "react";
 import { useImages } from "#/hooks/useImages";
 import ErrorMessage from "../status/ErrorMessage";
@@ -48,23 +48,20 @@ const Gallery: FunctionComponent<{
     }
   }, [layoutReady, restoreIndex, virtualizer]);
 
-  const endDivRef = useRef<HTMLDivElement>(null);
-
+  const lastIndex = virtualizer.getVirtualItems().at(-1)?.index;
+  const { images, fetching, fetchMore } = result;
   useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0] && entries[0].isIntersecting) {
-        result.fetchMore();
-      }
-    }, { rootMargin: "500px" });
-
-    if (endDivRef.current) {
-      observer.observe(endDivRef.current);
+    if (!fetching && layoutReady && isNearGalleryEnd(lastIndex, images.length, geometry.columns)) {
+      fetchMore();
     }
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [result]);
+  }, [
+    fetching,
+    fetchMore,
+    geometry.columns,
+    images.length,
+    lastIndex,
+    layoutReady,
+  ]);
 
   return (
     <>
@@ -73,6 +70,7 @@ const Gallery: FunctionComponent<{
           <div
             className={styles.gallery}
             ref={galleryRef}
+            data-gallery
             style={{
               height: virtualizer.getTotalSize(),
             }}
@@ -90,11 +88,10 @@ const Gallery: FunctionComponent<{
                   transform: `translateY(${item.start - geometry.scrollMargin}px)`,
                 }}
               >
-                <ImageCard image={result.images[item.index]!} onOpen={event => result.saveScroll(captureGalleryAnchor(event, virtualizer))} />
+                <ImageCard image={result.images[item.index]!} onOpen={event => result.saveScroll(captureGalleryAnchor(event))} />
               </div>
             ))}
           </div>
-          <div className={styles.sentinel} ref={endDivRef}></div>
         </>
       )}
 

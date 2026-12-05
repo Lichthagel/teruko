@@ -1,10 +1,12 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
+import { hasGallerySnapshot } from "client-virtual";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   const router = createTanStackRouter({
     routeTree,
-    scrollRestoration: true,
+    // The gallery restores a card after layout; a router pixel offset can override it.
+    scrollRestoration: ({ location }) => location.pathname !== "/" || !hasGallerySnapshot(),
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   });

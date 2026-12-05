@@ -1,7 +1,7 @@
 import type { ImageExt } from "models";
 import type { Component } from "solid-js";
 import styles from "client-css/m/gallery.module.scss";
-import { emptyLayout, GalleryVirtualizer, restoreGalleryScroll } from "client-virtual";
+import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, restoreGalleryScroll } from "client-virtual";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { useImages } from "../../hooks/useImages";
 import { sort, tags } from "../../utils/filters";
@@ -46,29 +46,19 @@ const Gallery: Component = () => {
     });
   });
 
-  const [endDiv, setEndDiv] = createSignal<HTMLDivElement>();
-
   createEffect(() => [
-    endDiv(),
+    layout(),
     fetching(),
-    images().length,
-  ] as const, ([element, loading]) => {
-    if (!element || loading) {
-      return;
+  ] as const, ([current, loading]) => {
+    if (!loading && isNearGalleryEnd(current.items.at(-1)?.index, current.images.length, current.columns)) {
+      fetchMore();
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        fetchMore();
-      }
-    }, { rootMargin: "500px" });
-    observer.observe(element);
-    return () => observer.disconnect();
   });
 
   return (
     <>
 
-      <div class={styles.gallery} ref={setGallery} style={{ height: `${layout().height}px` }}>
+      <div class={styles.gallery} ref={setGallery} style={{ height: `${layout().height}px` }} data-gallery>
         <For each={visibleCards()} keyed={card => card.image.id}>
           {(card) => {
             const [element, setElement] = createSignal<HTMLDivElement>();
@@ -92,14 +82,12 @@ const Gallery: Component = () => {
                   transform: `translateY(${card().item.start - layout().scrollMargin}px)`,
                 }}
               >
-                <ImageCard image={card().image} onOpen={event => saveScroll(virtualizer.captureAnchor(event))} />
+                <ImageCard image={card().image} onOpen={event => saveScroll(captureGalleryAnchor(event))} />
               </div>
             );
           }}
         </For>
       </div>
-
-      <div class={styles.sentinel} ref={element => setEndDiv(element)} />
 
       <Show when={error()}>
         <ErrorMessage error={error()} title={error()?.name} />

@@ -3,7 +3,7 @@
   import type { Action } from "svelte/action";
   import { createWindowVirtualizer } from "@tanstack/svelte-virtual";
   import styles from "client-css/m/gallery.module.scss";
-  import { captureGalleryAnchor, estimateCardSize, initialGeometry, observeGallery, restoreGalleryScroll } from "client-virtual";
+  import { captureGalleryAnchor, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
   import { untrack } from "svelte";
   import { get } from "svelte/store";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
@@ -66,31 +66,16 @@
     }
   });
 
-  const endAction: Action<HTMLElement, boolean> = (node) => {
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0] && entries[0].isIntersecting) {
-        result.fetchMore();
-      }
-    }, { rootMargin: "500px" });
-
-    observer.observe(node);
-
-    return {
-      update(fetching) {
-        observer.disconnect();
-        if (!fetching) {
-          observer.observe(node);
-        }
-      },
-      destroy() {
-        observer.disconnect();
-      },
-    };
-  };
+  $effect(() => {
+    const lastIndex = $virtualizer.getVirtualItems().at(-1)?.index;
+    if (!result.fetching && layoutReady && isNearGalleryEnd(lastIndex, result.images.length, geometry.columns)) {
+      untrack(result.fetchMore);
+    }
+  });
 </script>
 
 {#if result.images}
-  <div class={styles.gallery} style:height="{$virtualizer.getTotalSize()}px" use:galleryAction>
+  <div class={styles.gallery} style:height="{$virtualizer.getTotalSize()}px" use:galleryAction data-gallery>
     {#each $virtualizer.getVirtualItems() as item (item.key)}
       <div
         class={styles["virtual-item"]}
@@ -101,11 +86,10 @@
         style:transform="translateY({item.start - geometry.scrollMargin}px)"
         use:measureAction
       >
-        <ImageCard image={result.images[item.index]!} onOpen={event => result.saveScroll(captureGalleryAnchor(event, $virtualizer))} />
+        <ImageCard image={result.images[item.index]!} onOpen={event => result.saveScroll(captureGalleryAnchor(event))} />
       </div>
     {/each}
   </div>
-  <div class={styles.sentinel} use:endAction={result.fetching}></div>
 {/if}
 
 {#if result.error}

@@ -3,7 +3,7 @@ import type { ImageSort } from "models";
 import type { ComponentPublicInstance } from "#imports";
 import { useWindowVirtualizer } from "@tanstack/vue-virtual";
 import styles from "client-css/m/gallery.module.scss";
-import { captureGalleryAnchor, estimateCardSize, initialGeometry, observeGallery, restoreGalleryScroll } from "client-virtual";
+import { captureGalleryAnchor, estimateCardSize, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useImages } from "#imports";
 
 const props = defineProps<{
@@ -51,7 +51,7 @@ onMounted(() => {
   }
 });
 
-const onOpen = (event: MouseEvent) => saveScroll(captureGalleryAnchor(event, virtualizer.value));
+const onOpen = (event: MouseEvent) => saveScroll(captureGalleryAnchor(event));
 
 const measureItem = (node: Element | ComponentPublicInstance | null) => {
   virtualizer.value.measureElement(node instanceof HTMLElement
@@ -59,35 +59,12 @@ const measureItem = (node: Element | ComponentPublicInstance | null) => {
     : null);
 };
 
-const observer = ref<IntersectionObserver>();
-const endElement = shallowRef<Element>();
-
-const endRef = (node: ComponentPublicInstance | Element | null) => {
-  endElement.value = node instanceof Element
-    ? node
-    : undefined;
-  if (observer.value) {
-    observer.value.disconnect();
-  }
-
-  observer.value = new IntersectionObserver((entries) => {
-    if (entries[0]?.isIntersecting) {
-      fetchMore();
-    }
-  }, { rootMargin: "500px" });
-
-  if (node) {
-    observer.value.observe(node as Element);
-  }
-};
-
-watch(fetching, (loading) => {
-  if (!loading && endElement.value) {
-    observer.value?.unobserve(endElement.value);
-    observer.value?.observe(endElement.value);
+watchEffect(() => {
+  const lastIndex = virtualizer.value.getVirtualItems().at(-1)?.index;
+  if (!fetching.value && geometry.value.width > 0 && isNearGalleryEnd(lastIndex, images.value.length, geometry.value.columns)) {
+    fetchMore();
   }
 });
-onUnmounted(() => observer.value?.disconnect());
 </script>
 
 <template>
@@ -95,6 +72,7 @@ onUnmounted(() => observer.value?.disconnect());
     ref="gallery"
     :class="styles.gallery"
     :style="{ height: `${virtualizer.getTotalSize()}px` }"
+    data-gallery
   >
     <div
       v-for="item in virtualizer.getVirtualItems()"
@@ -112,7 +90,6 @@ onUnmounted(() => observer.value?.disconnect());
       <ImageCard :image="images[item.index]!" @open="onOpen" />
     </div>
   </div>
-  <div :ref="endRef" :class="styles.sentinel" />
 
   <ErrorMessage
     v-if="error"

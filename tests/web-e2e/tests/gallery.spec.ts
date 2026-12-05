@@ -5,6 +5,7 @@ test.describe("gallery", () => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
 
     let pagesFetched = 0;
+    let stalledRequests = 0;
     await page.route(/\/img\/image-(\d+)\.jpg$/, async (route) => {
       const id = Number(route.request().url().match(/image-(\d+)/)?.[1]);
       const height = id % 2
@@ -26,8 +27,14 @@ test.describe("gallery", () => {
       const variables = body?.variables ?? JSON.parse(url.searchParams.get("variables") ?? "{}");
       const start = Number(variables.after ?? 0);
       pagesFetched++;
+      const stalled = start === 80;
+      if (stalled) {
+        stalledRequests++;
+      }
       const edges = Array.from({ length: 20 }, (_, index) => {
-        const id = start + index + 1;
+        const id = (stalled
+          ? start - 20
+          : start) + index + 1;
         return {
           __typename: "ImageEdge",
           cursor: String(id),
@@ -55,8 +62,8 @@ test.describe("gallery", () => {
               edges,
               pageInfo: {
                 __typename: "PageInfo",
-                startCursor: String(start + 1),
-                endCursor: String(start + 20),
+                startCursor: edges[0]!.cursor,
+                endCursor: edges.at(-1)!.cursor,
                 hasPreviousPage: start > 0,
                 hasNextPage: start + 20 < 120,
               },
@@ -66,23 +73,29 @@ test.describe("gallery", () => {
       });
     });
     await page.goto("/");
-    const cards = page.locator("[data-index]:has(a img)");
+    const gallery = page.locator("[data-gallery]");
+    const cards = gallery.locator("[data-index]:has(a img)");
     await expect(cards.first()).toBeVisible();
     await expect.poll(async () => {
       const boxes = await cards.evaluateAll(elements => elements.slice(0, 2).map(element => element.getBoundingClientRect().toJSON()));
       return boxes.length === 2 && boxes[1]!.left >= boxes[0]!.right;
     }).toBe(true);
-    for (let i = 0; i < 3; i++) {
-      const previous = pagesFetched;
-      await expect.poll(() => page.locator("[class*='sentinel']").evaluate(element => element.getBoundingClientRect().top - window.innerHeight)).toBeGreaterThan(500);
+    for (let pageCount = 2; pageCount <= 4; pageCount++) {
       await expect.poll(async () => {
-        await page.locator("[class*='sentinel']").scrollIntoViewIfNeeded();
+        await gallery.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight - 600));
         return pagesFetched;
-      }).toBeGreaterThan(previous);
+      }).toBeGreaterThanOrEqual(pageCount);
     }
     await expect.poll(async () => Number(await cards.first().getAttribute("data-index"))).toBeGreaterThan(0);
     expect(await cards.count()).toBeLessThan(40);
 
+    // The server advertises more results but returns only already loaded cards.
+    await expect.poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      return stalledRequests;
+    }).toBe(1);
+    await expect(gallery.locator("[data-index='79']")).toBeAttached();
+    await expect(gallery.locator("[data-index='80']")).toHaveCount(0);
     await page.evaluate(() => window.scrollBy(0, -400));
     const getAnchor = () => cards.evaluateAll(elements => elements
       .map(element => ({
@@ -102,8 +115,13 @@ test.describe("gallery", () => {
     await page.goBack();
     await expect(restoredCard).toBeInViewport();
     await expect.poll(async () => Math.abs((await restoredCard.boundingBox())!.y - anchor!.top)).toBeLessThan(5);
+    expect(stalledRequests).toBe(1);
 
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await restoredCard.locator("a").evaluate(link => (link as HTMLAnchorElement).click());
+    await expect(page).toHaveURL(url => url.pathname === detailHref);
+    await page.getByRole("link", { name: "てる子" }).click();
+    await expect(page).toHaveURL(url => url.pathname === "/");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
     await expect.poll(async () => {
       const boxes = await cards.evaluateAll(elements => elements.slice(0, 3).map((element) => {
         const rect = element.getBoundingClientRect();
@@ -150,7 +168,7 @@ test.describe("gallery", () => {
     await expect(firstLink).toBeVisible();
     const newest = await firstLink.getAttribute("href");
 
-    await page.locator("[class*='sentinel']").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect.poll(async () => Number(await cards.first().getAttribute("data-index"))).toBeGreaterThan(0);
     await page.getByRole("combobox").selectOption("OLDEST");
     await expect(cards.first()).toHaveAttribute("data-index", "0");

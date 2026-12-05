@@ -1,29 +1,25 @@
 import type { Virtualizer } from "@tanstack/virtual-core";
+import type { Page } from "./page.js";
 
 export type GalleryAnchor = { id: string; top: number };
-type Page<T> = { edges: T[]; hasNextPage: boolean };
 
 const historyKey = "terukoGallery";
 const snapshots = new Map<number, { filters: string; anchor: GalleryAnchor; page: Page<unknown> }>();
 let nextKey = 0;
 
-export const captureGalleryAnchor = (
-  event: MouseEvent,
-  virtualizer: Pick<Virtualizer<Window, HTMLElement>, "getVirtualItems" | "scrollOffset" | "scrollRect">,
-): GalleryAnchor | undefined => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || virtualizer.scrollOffset === null || !virtualizer.scrollRect) {
+export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefined => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
     return;
   }
-  const offset = virtualizer.scrollOffset;
-  const bottom = offset + virtualizer.scrollRect.height;
+  const gallery = event.target instanceof Element && event.target.closest("[data-gallery]");
+  if (!gallery) {
+    return;
+  }
   let anchor: GalleryAnchor | undefined;
-  for (const item of virtualizer.getVirtualItems()) {
-    const top = item.start - offset;
-    if (item.end > offset && item.start < bottom && (!anchor || top < anchor.top)) {
-      anchor = {
-        id: String(item.key),
-        top,
-      };
+  for (const card of gallery.querySelectorAll<HTMLElement>("[data-image-id]")) {
+    const { top, bottom } = card.getBoundingClientRect();
+    if (bottom > 0 && top < window.innerHeight && (!anchor || top < anchor.top)) {
+      anchor = { id: card.dataset.imageId!, top };
     }
   }
   return anchor;
@@ -56,6 +52,9 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
     return { anchor: snapshot.anchor, page: snapshot.page as Page<T> };
   }
 };
+
+export const hasGallerySnapshot = () =>
+  typeof window !== "undefined" && snapshots.has(window.history.state?.[historyKey]);
 
 export const restoreGalleryScroll = (
   virtualizer: Pick<Virtualizer<Window, HTMLElement>, "scrollToIndex" | "cancelScroll">,
