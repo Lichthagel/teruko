@@ -1,19 +1,16 @@
 @use "../variables";
 
-$page-gutter: variables.$size-4;
-
 .viewer {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  width: calc(100% + $page-gutter + $page-gutter);
-  margin-inline: -$page-gutter;
 
   > .image-action {
     position: relative;
     grid-area: 1 / 1;
-    width: 100%;
+    justify-self: center;
+    max-width: 100%;
   }
 
   > button,
@@ -89,7 +86,8 @@ $page-gutter: variables.$size-4;
 }
 
 .image {
-  width: 100%;
+  margin-inline: auto;
+  max-height: 100vh;
   object-fit: contain;
 }
 

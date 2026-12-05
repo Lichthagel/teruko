@@ -205,7 +205,7 @@ test.describe("image detail", () => {
   });
 
   test("reveals the side chevrons only over their page edges", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 2200, height: 900 });
     await page.route("**/img/*", route => route.fulfill({
       contentType: "image/svg+xml",
       body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
@@ -228,12 +228,9 @@ test.describe("image detail", () => {
       const style = getComputedStyle(node);
       return { position: style.position, top: style.top, bottom: style.bottom };
     });
-    const viewportWidth = await page.evaluate(() => window.innerWidth);
     expect(await positioning(previous)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
     expect(await positioning(next)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
-    expect(viewerBox!.x).toBeCloseTo(0);
-    expect(viewerBox!.width).toBeCloseTo(viewportWidth);
-    expect(imageBox!.width).toBeCloseTo(viewerBox!.width);
+    expect(imageBox!.width).toBeLessThan(viewerBox!.width);
     expect(previousBox!.x).toBeCloseTo(viewerBox!.x);
     expect(nextBox!.x + nextBox!.width).toBeCloseTo(viewerBox!.x + viewerBox!.width);
 
