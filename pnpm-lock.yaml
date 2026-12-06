@@ -308,7 +308,7 @@ catalogs:
       version: 6.0.4
     '@urql/exchange-graphcache':
       specifier: ^9.0.0
-      version: 9.0.2
+      version: 9.0.3
     '@urql/svelte':
       specifier: ^5.0.0
       version: 5.0.0
@@ -864,7 +864,7 @@ importers:
         version: 6.0.4(graphql@17.1.0)
       '@urql/exchange-graphcache':
         specifier: 'catalog:'
-        version: 9.0.2(@urql/core@6.0.4(graphql@17.1.0))(graphql@17.1.0)
+        version: 9.0.3(@urql/core@6.0.4(graphql@17.1.0))(graphql@17.1.0)
     devDependencies:
       '@typescript/native':
         specifier: 'catalog:'
@@ -4191,8 +4191,8 @@ packages:
   '@urql/core@6.0.4':
     resolution: {integrity: sha512-g9aHpM+Rrwn/7UsCuqjPYFbgn+AbZEvk6mbt9PBQF7gU0Zt+4fo5LM/SCUO+gozMfcGLVG701BXm0n85o1oZmA==}
 
-  '@urql/exchange-graphcache@9.0.2':
-    resolution: {integrity: sha512-KPwLQpRhnJ5VePbOtDGDyn61P702vGQENL0hW69FtuxMGohJXjW5dRJybPFTkrhxll8AFIMGI0FYe/NqdsGspQ==}
+  '@urql/exchange-graphcache@9.0.3':
+    resolution: {integrity: sha512-TbkE8ng0A+eQq+W8XD2B+7O3Kvtdi1UrSc7QqeL6uyb5O3MlbSalK2lkBgnAaBsFw9Uonz9enN8l9ceJg37Epw==}
     peerDependencies:
       '@urql/core': ^6.0.0
 
@@ -11255,7 +11255,7 @@ snapshots:
     transitivePeerDependencies:
       - graphql
 
-  '@urql/exchange-graphcache@9.0.2(@urql/core@6.0.4(graphql@17.1.0))(graphql@17.1.0)':
+  '@urql/exchange-graphcache@9.0.3(@urql/core@6.0.4(graphql@17.1.0))(graphql@17.1.0)':
     dependencies:
       '@0no-co/graphql.web': 1.3.4(graphql@17.1.0)
       '@urql/core': 6.0.4(graphql@17.1.0)
