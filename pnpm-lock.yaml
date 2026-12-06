@@ -425,7 +425,7 @@ catalogs:
       version: 8.74.0
     urql:
       specifier: ^5.0.1
-      version: 5.0.4
+      version: 5.0.5
     valibot:
       specifier: ^1.4.2
       version: 1.6.0
@@ -790,7 +790,7 @@ importers:
         version: 0.35.6(@types/node@26.6.11)
       urql:
         specifier: 'catalog:'
-        version: 5.0.4(@urql/core@6.0.4(graphql@17.1.0))(react@19.3.1)
+        version: 5.0.5(@urql/core@6.0.4(graphql@17.1.0))(react@19.3.1)
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@6.0.3)
@@ -7694,8 +7694,8 @@ packages:
   urlpattern-polyfill@10.1.0:
     resolution: {integrity: sha512-IGjKp/o0NL3Bso1PymYURCJxMPNAf/ILOpendP9f5B6e1rTJgdgiOvgfoT8VxCAdY+Wisb9uhGaJJf3yZ2V9nw==}
 
-  urql@5.0.4:
-    resolution: {integrity: sha512-OKNx8hUtt6RPSfsMsTsvas9rvMNN7BPMTvbXCwbiuO/mYa8Y+G4pxTzMJL7Sf1jXwR9gMpQheJ21LQy+nUjMkw==}
+  urql@5.0.5:
+    resolution: {integrity: sha512-cBT/FiBo6vVGy0XyTYbYyeYsmEJs0wgtXcXnePoFK8UGhZIau1Ux+iFa216gNZZ7X1titykyaDnX7RSOZCuvTQ==}
     peerDependencies:
       '@urql/core': ^6.0.0
       react: '>= 16.8.0'
@@ -15379,7 +15379,7 @@ snapshots:
 
   urlpattern-polyfill@10.1.0: {}
 
-  urql@5.0.4(@urql/core@6.0.4(graphql@17.1.0))(react@19.3.1):
+  urql@5.0.5(@urql/core@6.0.4(graphql@17.1.0))(react@19.3.1):
     dependencies:
       '@urql/core': 6.0.4(graphql@17.1.0)
       react: 19.3.1
