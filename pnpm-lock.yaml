@@ -209,13 +209,13 @@ catalogs:
       version: 0.18.0
     '@lucide/solid':
       specifier: ^1.85.0
-      version: 1.87.0
+      version: 1.88.0
     '@lucide/svelte':
       specifier: ^1.8.0
-      version: 1.87.0
+      version: 1.88.0
     '@lucide/vue':
       specifier: ^1.8.0
-      version: 1.87.0
+      version: 1.88.0
     '@nuxt/devtools':
       specifier: 4.3.0
       version: 4.3.0
@@ -362,7 +362,7 @@ catalogs:
       version: 17.6.3
     lucide-react:
       specifier: ^1.8.0
-      version: 1.87.0
+      version: 1.88.0
     modern-normalize:
       specifier: ^3.0.1
       version: 3.0.1
@@ -523,7 +523,7 @@ importers:
     dependencies:
       '@lucide/vue':
         specifier: 'catalog:'
-        version: 1.87.0(vue@3.5.46(typescript@6.0.3))
+        version: 1.88.0(vue@3.5.46(typescript@6.0.3))
       '@tanstack/vue-virtual':
         specifier: 'catalog:'
         version: 3.13.58(vue@3.5.46(typescript@6.0.3))
@@ -584,7 +584,7 @@ importers:
     dependencies:
       '@lucide/solid':
         specifier: 'catalog:'
-        version: 1.87.0(solid-js@2.0.4)
+        version: 1.88.0(solid-js@2.0.4)
       '@solidjs/meta':
         specifier: 'catalog:'
         version: 2.0.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
@@ -673,7 +673,7 @@ importers:
     devDependencies:
       '@lucide/svelte':
         specifier: 'catalog:'
-        version: 1.87.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))
+        version: 1.88.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))
       '@sveltejs/adapter-node':
         specifier: 'catalog:'
         version: 6.0.6(@sveltejs/kit@3.5.0(@sveltejs/vite-plugin-svelte@7.3.3(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.1))(@typescript/typescript6@6.0.2)(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.1))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.1)
@@ -763,7 +763,7 @@ importers:
         version: 0.45.4(@libsql/client@0.18.0)(@types/pg@8.23.1)(pg@8.23.1)
       lucide-react:
         specifier: 'catalog:'
-        version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
+        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
       models:
         specifier: workspace:*
         version: link:../../packages/models
@@ -2375,18 +2375,18 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@lucide/solid@1.87.0':
-    resolution: {integrity: sha512-zpvgVpmhOtxsa4zEe+T/sLRdP9YlOVl+kEEF7LD0QuGwZiEKmLvAR0v+8JwYEYYo+PrdeWy61zTiaH0QilC+Wg==}
+  '@lucide/solid@1.88.0':
+    resolution: {integrity: sha512-tOl6GqburEQMWjV8sEk97cDKJRwpOD6qfuMVKnxr41Li5Wh2uROZ3aJ7V8xiAgqhAWnXW3+2Sj3bRV0JTjnSsg==}
     peerDependencies:
       solid-js: ^2.0.0-rc.0
 
-  '@lucide/svelte@1.87.0':
-    resolution: {integrity: sha512-kGHC6/Q94uvpSD+rull5WG5zRc3lufOH0vMtRV1+y2wMX52rAfhFB6Rz8J1PNvMpHTXFQIWvS8nHH3D2HLXxnw==}
+  '@lucide/svelte@1.88.0':
+    resolution: {integrity: sha512-Qk8ryAov44f/WUUc1JHHdglzq13xzlI9yeqbsxCsOQ2Q3w5JrjXLLbI24CI9RLoLIIOhaG9T51sC0rc2AZUQOg==}
     peerDependencies:
       svelte: ^5
 
-  '@lucide/vue@1.87.0':
-    resolution: {integrity: sha512-eQZMGUzcm7fZE3Mto3t9q/pMA5/kYK1xF87SGXm6Po/RlY6FowyhrWN3kav/0V/jERe7dhARrXxHkQhCwRJkAQ==}
+  '@lucide/vue@1.88.0':
+    resolution: {integrity: sha512-+wtuGkpUt7XrEzVWRt7Licm5rZRuNatdHtyBjKfqNipEnqGy4I8a6nC42u3+MLNvhU90i6TQ2AqZzZHTgt2UUQ==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -6116,8 +6116,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.87.0:
-    resolution: {integrity: sha512-SknCZh7z3kMrElgPqccejETuS8GQwm69UoISu9XyeyXZIXdVUmrBukvbfAsy81JwrrojoiyZmnYRo/uzABIpFw==}
+  lucide-react@1.88.0:
+    resolution: {integrity: sha512-kXYtoW6WrOopqyMdqOogyUb1LgTQp2RkXtvq3OyQz2owX895fkxaVwQO/eS63ToBCqrUa/BXyd4XM47dzLVs5Q==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -9408,15 +9408,15 @@ snapshots:
   '@libsql/win32-x64-msvc@0.5.29':
     optional: true
 
-  '@lucide/solid@1.87.0(solid-js@2.0.4)':
+  '@lucide/solid@1.88.0(solid-js@2.0.4)':
     dependencies:
       solid-js: 2.0.4
 
-  '@lucide/svelte@1.87.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))':
+  '@lucide/svelte@1.88.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))':
     dependencies:
       svelte: 5.60.2(@typescript-eslint/types@8.74.0)
 
-  '@lucide/vue@1.87.0(vue@3.5.46(typescript@6.0.3))':
+  '@lucide/vue@1.88.0(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       vue: 3.5.46(typescript@6.0.3)
 
@@ -13293,7 +13293,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1):
+  lucide-react@1.88.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
