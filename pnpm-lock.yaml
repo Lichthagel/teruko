@@ -242,7 +242,7 @@ catalogs:
       version: 3.0.1
     '@solidjs/web':
       specifier: ^2.0.4
-      version: 2.0.4
+      version: 2.0.5
     '@sveltejs/adapter-node':
       specifier: ^6.0.0-next.10
       version: 6.0.6
@@ -493,13 +493,13 @@ importers:
     devDependencies:
       '@solidjs/element':
         specifier: 'catalog:'
-        version: 2.0.2(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
+        version: 2.0.2(@solidjs/web@2.0.5(solid-js@2.0.4))(solid-js@2.0.4)
       '@solidjs/vite-plugin':
         specifier: 'catalog:'
-        version: 3.0.1(@babel/core@7.29.16(supports-color@10.2.2))(@solidjs/web@2.0.4(solid-js@2.0.4))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(solid-js@2.0.4)(srvx@1.0.8)(vite@8.4.1)
+        version: 3.0.1(@babel/core@7.29.16(supports-color@10.2.2))(@solidjs/web@2.0.5(solid-js@2.0.4))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(solid-js@2.0.4)(srvx@1.0.8)(vite@8.4.1)
       '@solidjs/web':
         specifier: 'catalog:'
-        version: 2.0.4(solid-js@2.0.4)
+        version: 2.0.5(solid-js@2.0.4)
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -587,13 +587,13 @@ importers:
         version: 1.88.0(solid-js@2.0.4)
       '@solidjs/meta':
         specifier: 'catalog:'
-        version: 2.0.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
+        version: 2.0.0(@solidjs/web@2.0.5(solid-js@2.0.4))(solid-js@2.0.4)
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 2.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(filesystem-routing@0.5.0(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.1))(solid-js@2.0.4)
+        version: 2.0.1(@solidjs/web@2.0.5(solid-js@2.0.4))(filesystem-routing@0.5.0(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.1))(solid-js@2.0.4)
       '@solidjs/web':
         specifier: 'catalog:'
-        version: 2.0.4(solid-js@2.0.4)
+        version: 2.0.5(solid-js@2.0.4)
       '@urql/core':
         specifier: 'catalog:'
         version: 6.0.4(graphql@17.1.0)
@@ -636,7 +636,7 @@ importers:
     devDependencies:
       '@solidjs/vite-plugin':
         specifier: 'catalog:'
-        version: 3.0.1(@babel/core@7.29.16(supports-color@10.2.2))(@solidjs/web@2.0.4(solid-js@2.0.4))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(solid-js@2.0.4)(srvx@1.0.8)(vite@8.4.1)
+        version: 3.0.1(@babel/core@7.29.16(supports-color@10.2.2))(@solidjs/web@2.0.5(solid-js@2.0.4))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(solid-js@2.0.4)(srvx@1.0.8)(vite@8.4.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -3547,11 +3547,11 @@ packages:
       '@testing-library/jest-dom':
         optional: true
 
-  '@solidjs/web@2.0.4':
-    resolution: {integrity: sha512-E7bEnI/+z5Lj8fthibMbud8zXbdn5fc0/QJpC4kruxmVIwj/FyrkgiMVqfBmILjaYtKXD3QNEZCKyTV3agbH5A==}
+  '@solidjs/web@2.0.5':
+    resolution: {integrity: sha512-Ko6SGud0TeytNFpho1jw4O86cUjZkSUdOqY8OR150LSzqTu8e5CsA1fWZdcSwrH9hmqM3Ky9wRr/E+yG+LiDrg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
-      solid-js: ^2.0.4
+      solid-js: ^2.0.5
 
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
@@ -10466,31 +10466,31 @@ snapshots:
       '@solidjs/compiler-wasm32-wasi': 2.0.3
       '@solidjs/compiler-win32-x64-msvc': 2.0.3
 
-  '@solidjs/element@2.0.2(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
+  '@solidjs/element@2.0.2(@solidjs/web@2.0.5(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      '@solidjs/web': 2.0.5(solid-js@2.0.4)
       component-register: 0.8.8
       solid-js: 2.0.4
 
-  '@solidjs/meta@2.0.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
+  '@solidjs/meta@2.0.0(@solidjs/web@2.0.5(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      '@solidjs/web': 2.0.5(solid-js@2.0.4)
       solid-js: 2.0.4
 
-  '@solidjs/router@2.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(filesystem-routing@0.5.0(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.1))(solid-js@2.0.4)':
+  '@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.4))(filesystem-routing@0.5.0(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.1))(solid-js@2.0.4)':
     dependencies:
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      '@solidjs/web': 2.0.5(solid-js@2.0.4)
       solid-js: 2.0.4
     optionalDependencies:
       filesystem-routing: 0.5.0(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.1)
 
   '@solidjs/signals@2.0.4': {}
 
-  '@solidjs/vite-plugin@3.0.1(@babel/core@7.29.16(supports-color@10.2.2))(@solidjs/web@2.0.4(solid-js@2.0.4))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(solid-js@2.0.4)(srvx@1.0.8)(vite@8.4.1)':
+  '@solidjs/vite-plugin@3.0.1(@babel/core@7.29.16(supports-color@10.2.2))(@solidjs/web@2.0.5(solid-js@2.0.4))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(solid-js@2.0.4)(srvx@1.0.8)(vite@8.4.1)':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@solidjs/compiler': 2.0.3
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      '@solidjs/web': 2.0.5(solid-js@2.0.4)
       magic-string: 0.30.21
       merge-anything: 5.1.7
       solid-js: 2.0.4
@@ -10503,7 +10503,7 @@ snapshots:
       - crossws
       - srvx
 
-  '@solidjs/web@2.0.4(solid-js@2.0.4)':
+  '@solidjs/web@2.0.5(solid-js@2.0.4)':
     dependencies:
       csstype: 3.2.4
       seroval: 1.8.2
