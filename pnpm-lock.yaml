@@ -191,7 +191,7 @@ catalogs:
       version: 1.8.0
     '@envelop/graphql-jit':
       specifier: ^12.0.0
-      version: 12.0.1
+      version: 12.0.2
     '@eslint-react/eslint-plugin':
       specifier: ^5.0.0
       version: 5.30.8
@@ -956,7 +956,7 @@ importers:
     dependencies:
       '@envelop/graphql-jit':
         specifier: 'catalog:'
-        version: 12.0.1(@envelop/core@6.0.2)(@graphql-hive/logger@1.2.0)(graphql@17.1.0)
+        version: 12.0.2(@envelop/core@6.0.2)(@graphql-hive/logger@1.2.0)(graphql@17.1.0)
       '@graphql-yoga/plugin-apq':
         specifier: 'catalog:'
         version: 4.2.0(graphql-yoga@6.2.0(graphql@17.1.0))(graphql@17.1.0)
@@ -1541,11 +1541,11 @@ packages:
     resolution: {integrity: sha512-ij63axb9Pq+fpdXWA2JFiV8Kg/GV2oJfbCgv73M+Rih1pdhQBr/fA9ixPpdRuTYqdsTIW1bvRiVQS140Hvz8DA==}
     engines: {node: '>=22.15.0'}
 
-  '@envelop/graphql-jit@12.0.1':
-    resolution: {integrity: sha512-/Imi5jKA8gyYItpJVQc0u6/Q5cKY9I9Ot08GEWGs/lVxJeT7pWdF7tJM25Ao190JP9bkDQVZ7WpFNsHn1TDoZg==}
+  '@envelop/graphql-jit@12.0.2':
+    resolution: {integrity: sha512-2BMJfUECopnfjYR0vrmT215Sf+7P/0lnvHVFZIAjjCqJHBTX3a4cZljLb8m26pxAxkw7o5JQdMpQYx4jWU/iSQ==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
-      '@envelop/core': ^6.0.1
+      '@envelop/core': ^6.0.2
       '@graphql-hive/logger': ^1.1.1
       graphql: ^16.0.0 || ^17.0.0
 
@@ -8915,7 +8915,7 @@ snapshots:
       '@whatwg-node/promise-helpers': 2.0.2
       tslib: 2.9.1
 
-  '@envelop/graphql-jit@12.0.1(@envelop/core@6.0.2)(@graphql-hive/logger@1.2.0)(graphql@17.1.0)':
+  '@envelop/graphql-jit@12.0.2(@envelop/core@6.0.2)(@graphql-hive/logger@1.2.0)(graphql@17.1.0)':
     dependencies:
       '@envelop/core': 6.0.2
       '@graphql-hive/logger': 1.2.0
