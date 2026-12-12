@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImageExt } from "models";
-import styles from "client-css/m/gallery.module.scss";
+import styles from "client-css/m/gallery.module.css";
 
 const props = defineProps<{
   image: ImageExt;

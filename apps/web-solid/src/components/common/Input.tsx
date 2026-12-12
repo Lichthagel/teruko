@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
-import styles from "client-css/m/input.module.scss";
+import styles from "client-css/m/input.module.css";
 import { omit } from "solid-js";
 
 export type InputProps = {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import styles from "client-css/m/input.module.scss";
+import styles from "client-css/m/input.module.css";
 
 const model = defineModel();
 </script>

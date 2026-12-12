@@ -1,7 +1,5 @@
-@use "../variables";
-
 .viewer {
-  margin-inline: -(variables.$page-margin);
+  margin-inline: calc(-1 * var(--page-margin));
   height: fit-content;
 }
 
@@ -13,20 +11,12 @@
 }
 
 .meta-container {
-  margin-block: variables.$size-2;
+  margin-block: var(--size-2);
   width: 100%;
-  padding: variables.$size-1;
-
-  @media (width >= (variables.$size-lg)) {
-    display: flex;
-  }
+  padding: var(--size-1);
 
   & > .meta-title {
     overflow: hidden;
-
-    @media (width >= (variables.$size-lg)) {
-      flex-grow: 1;
-    }
 
     h1 {
       margin: 0;
@@ -47,22 +37,11 @@
     display: flex;
     align-items: center;
 
-    @media (width >= (variables.$size-lg)) {
-      flex-shrink: 0;
-    }
-
     & > .meta-dates {
-      margin-block: variables.$size-1;
+      margin-block: var(--size-1);
       flex-grow: 1;
       font-size: 0.75rem;
       line-height: 1rem;
-
-      @media (width >= (variables.$size-lg)) {
-        margin-inline: variables.$size-2;
-        text-align: right;
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-      }
 
       span {
         font-weight: 200;
@@ -71,13 +50,13 @@
 
     & > .meta-dlicon {
       position: relative;
-      padding-bottom: variables.$size-2;
+      padding-bottom: var(--size-2);
       color: inherit;
 
       .icon {
-        margin-inline: variables.$size-1;
-        width: variables.$size-6;
-        height: variables.$size-6;
+        margin-inline: var(--size-1);
+        width: var(--size-6);
+        height: var(--size-6);
       }
 
       span {
@@ -86,9 +65,9 @@
         left: 0;
         right: 0;
         margin-inline: auto;
-        padding-inline: variables.$size-1;
+        padding-inline: var(--size-1);
         text-align: center;
-        font-size: variables.$size-2;
+        font-size: var(--size-2);
         text-transform: uppercase;
       }
     }
@@ -98,25 +77,46 @@
 .tags {
   width: 100%;
   text-align: center;
+}
 
-  @media (width >= (variables.$size-lg)) {
+@media (width >= 1024px) {
+  .meta-container {
+    display: flex;
+  }
+
+  .meta-container > .meta-title {
+    flex-grow: 1;
+  }
+
+  .meta-container > .meta-rest {
+    flex-shrink: 0;
+  }
+
+  .meta-container > .meta-rest > .meta-dates {
+    margin-inline: var(--size-2);
+    text-align: right;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .tags {
     text-align: start;
   }
 }
 
 .tag-chip {
-  margin: variables.$size-0;
+  margin: var(--size-0);
   display: inline-flex;
   user-select: none;
-  border-radius: variables.$radius;
+  border-radius: var(--radius);
   background-color: var(--subtext0);
-  padding-inline: variables.$size-2;
-  padding-block: variables.$size-1;
+  padding-inline: var(--size-2);
+  padding-block: var(--size-1);
   color: var(--inverted-text);
   transition: filter 0.25s;
   border: none;
   align-items: center;
-  gap: variables.$size-1;
+  gap: var(--size-1);
 
   @media (hover: hover) {
     &:hover {

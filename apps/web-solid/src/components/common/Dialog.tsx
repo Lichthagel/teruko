@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
-import styles from "client-css/m/dialog.module.scss";
+import styles from "client-css/m/dialog.module.css";
 import { createEffect, createSignal, omit, Show } from "solid-js";
 
 const Dialog: Component<{

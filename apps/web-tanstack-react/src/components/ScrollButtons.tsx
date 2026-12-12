@@ -1,4 +1,4 @@
-import styles from "client-css/m/scrollbuttons.module.scss";
+import styles from "client-css/m/scrollbuttons.module.css";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 

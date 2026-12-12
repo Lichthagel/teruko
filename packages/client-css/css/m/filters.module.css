@@ -1,37 +1,33 @@
-@use "../variables";
-
-$height: 2.5rem;
-
 .main {
-  margin-bottom: variables.$size-2;
+  margin-bottom: var(--size-2);
   display: flex;
   width: 100%;
   flex-wrap: wrap;
-  gap: variables.$gap;
+  gap: var(--gap);
 }
 
 .tag-container {
   display: inline-flex;
-  gap: variables.$size-0;
+  gap: var(--size-0);
 }
 
 .tag-query {
   display: flex;
-  height: $height;
+  height: var(--item-height);
   user-select: none;
   align-items: center;
   white-space: nowrap;
-  border-radius: variables.$radius;
+  border-radius: var(--radius);
   background-color: var(--subtext0);
   color: var(--inverted-text);
-  padding-inline: variables.$size-1;
+  padding-inline: var(--size-1);
 
   > * {
-    margin-inline: variables.$size-1;
+    margin-inline: var(--size-1);
   }
 
   > button {
-    border-radius: variables.$radius;
+    border-radius: var(--radius);
     border: 0;
     background-color: transparent;
     color: inherit;
@@ -44,14 +40,14 @@ $height: 2.5rem;
         background-color: rgb(0 0 0 / 20%);
       }
     }
-
-    svg {
-      display: block;
-    }
   }
 
   &.reset {
     background: transparent;
     color: var(--text);
   }
+}
+
+.tag-query > button svg {
+  display: block;
 }

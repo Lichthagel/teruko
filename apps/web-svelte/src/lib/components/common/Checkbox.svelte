@@ -1,5 +1,5 @@
 <script lang="ts">
-  import styles from "client-css/m/checkbox.module.scss";
+  import styles from "client-css/m/checkbox.module.css";
 
   let {
     checked = $bindable(),

@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <script setup lang="ts">
 import { ListX, Search } from "@lucide/vue";
-import styles from "client-css/m/filters.module.scss";
+import styles from "client-css/m/filters.module.css";
 import TagSearch from "../common/TagInput.vue";
 import SortSelect from "./SortSelect.vue";
 import TagQuery from "./TagQuery.vue";

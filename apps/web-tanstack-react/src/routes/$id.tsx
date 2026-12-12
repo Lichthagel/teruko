@@ -1,6 +1,6 @@
 import type { ReactEventHandler } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { Image } from "client-graphql/snippets";
 import { Download } from "lucide-react";
 import { useMemo } from "react";

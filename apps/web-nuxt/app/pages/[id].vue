@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DownloadIcon } from "@lucide/vue";
 import { useQuery } from "@urql/vue";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { Image } from "client-graphql/snippets";
 
 const route = useRoute();

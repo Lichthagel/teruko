@@ -1,6 +1,6 @@
 import type { FunctionComponent } from "react";
 import { Link } from "@tanstack/react-router";
-import styles from "client-css/m/error.module.scss";
+import styles from "client-css/m/error.module.css";
 import { House } from "lucide-react";
 
 const ErrorMessage: FunctionComponent<{
