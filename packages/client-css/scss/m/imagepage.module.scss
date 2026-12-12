@@ -2,8 +2,7 @@
 
 .viewer {
   margin-inline: -(variables.$page-margin);
-  // Use the navigation bar's bottom inset on detail pages.
-  margin-block-start: -(variables.$size-2);
+  height: fit-content;
 }
 
 .image {
@@ -14,9 +13,9 @@
 }
 
 .meta-container {
-  margin-block-end: variables.$size-2;
+  margin-block: variables.$size-2;
   width: 100%;
-  padding: 0 variables.$size-1 variables.$size-1;
+  padding: variables.$size-1;
 
   @media (width >= (variables.$size-lg)) {
     display: flex;

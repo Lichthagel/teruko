@@ -2,6 +2,21 @@ import { expect, test } from "@playwright/test";
 import { seededImage } from "./fixtures";
 
 test.describe("image detail", () => {
+  test("fits the viewer to a width-limited portrait image", async ({ page }) => {
+    await page.setViewportSize({ width: 414, height: 846 });
+    const src = `/img/${seededImage.filename}`;
+    await page.route(src, route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="828" height="1242"/>`,
+    }));
+    await page.goto(`/${seededImage.id}`);
+
+    const image = page.locator(`img[src="${src}"]`);
+    await expect(image).toHaveCSS("width", "414px");
+    await expect(image).toHaveCSS("height", "621px");
+    await expect(image.locator("..")).toHaveCSS("height", "621px");
+  });
+
   test("renders image metadata and download links", async ({ page }) => {
     await page.goto(`/${seededImage.id}`);
 
