@@ -1,11 +1,21 @@
 import type { Virtualizer } from "@tanstack/virtual-core";
+import type { ImageSort } from "models";
 import type { Page } from "./page.js";
 
 export type GalleryAnchor = { id: string; top: number };
 
 const historyKey = "terukoGallery";
-const snapshots = new Map<number, { filters: string; anchor: GalleryAnchor; page: Page<unknown> }>();
-let nextKey = 0;
+const filtersKey = "terukoGalleryFilters";
+const detailKey = "terukoDetailGallery";
+type GallerySnapshot<T = unknown> = {
+  tags: readonly string[];
+  sort: ImageSort;
+  anchor: GalleryAnchor;
+  page: Page<T>;
+  returnTo?: string;
+};
+const snapshots = new Map<string, GallerySnapshot>();
+let pendingSnapshotKey: string | undefined;
 
 export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefined => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -25,21 +35,41 @@ export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefin
   return anchor;
 };
 
-export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly string[], sort: string, page: Page<T>) => {
+export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly string[], sort: ImageSort, page: Page<T>) => {
   if (!anchor) {
     return;
   }
 
-  const key = window.history.state?.[historyKey] ?? ++nextKey;
+  // History survives reloads, while the snapshot map does not.
+  const key = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  snapshots.delete(window.history.state?.[historyKey]);
   window.history.replaceState({ ...window.history.state, [historyKey]: key }, "");
-  snapshots.delete(key);
   snapshots.set(key, {
-    filters: JSON.stringify([tags, sort]),
+    tags: [...tags],
+    sort,
     anchor,
     page,
   });
+  pendingSnapshotKey = key;
   if (snapshots.size > 10) {
     snapshots.delete(snapshots.keys().next().value!);
+  }
+};
+
+export const saveGalleryFilters = (tags: readonly string[], sort: ImageSort) => {
+  if (typeof window === "undefined") {
+    return;
+  }
+  const filters = {
+    tags: [...tags],
+    sort,
+  };
+  window.history.replaceState({ ...window.history.state, [filtersKey]: filters }, "");
+};
+
+export const readGalleryFilters = (): { tags: string[]; sort: ImageSort } | undefined => {
+  if (typeof window !== "undefined") {
+    return window.history.state?.[filtersKey];
   }
 };
 
@@ -47,10 +77,37 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
   if (typeof window === "undefined") {
     return;
   }
+  pendingSnapshotKey = undefined;
   const snapshot = snapshots.get(window.history.state?.[historyKey]);
-  if (snapshot?.filters === JSON.stringify([tags, sort])) {
-    return { anchor: snapshot.anchor, page: snapshot.page as Page<T> };
+  if (snapshot?.sort === sort && JSON.stringify(snapshot.tags) === JSON.stringify(tags)) {
+    return {
+      anchor: snapshot.returnTo
+        ? { id: snapshot.returnTo, top: 16 }
+        : snapshot.anchor,
+      page: snapshot.page as Page<T>,
+    };
   }
+};
+
+export const getDetailGallery = <T>() => {
+  if (typeof window === "undefined") {
+    return;
+  }
+  const key = window.history.state?.[detailKey] ?? pendingSnapshotKey;
+  const snapshot = snapshots.get(key) as GallerySnapshot<T> | undefined;
+  if (!snapshot) {
+    return;
+  }
+  return {
+    snapshot,
+    // Routers may replace the history state when moving between images.
+    bind() {
+      if (window.history.state?.[detailKey] !== key) {
+        window.history.replaceState({ ...window.history.state, [detailKey]: key }, "");
+      }
+      pendingSnapshotKey = key;
+    },
+  };
 };
 
 export const hasGallerySnapshot = () =>

@@ -1,15 +1,40 @@
 import type { JSX } from "@solidjs/web";
-import { Download } from "@lucide/solid";
+import { ChevronLeft, ChevronRight, Download } from "@lucide/solid";
 import { Title } from "@solidjs/meta";
-import { useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import styles from "client-css/m/imagepage.module.css";
-import { Image } from "client-graphql/snippets";
-import { createMemo, For, Match, Show, Switch } from "solid-js";
+import { urqlClient } from "client-graphql";
+import { Image, loadNextImages } from "client-graphql/snippets";
+import { createImageNavigation } from "client-virtual";
+import { createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import TagChip from "../components/TagChip";
 import { useQuery } from "../hooks/useQuery";
 
 export default () => {
   const params = useParams();
+  const navigate = useNavigate();
+  const navigation = createImageNavigation(
+    () => Number(params.id),
+    id => navigate(`/${id}`, { replace: true, scroll: false }),
+    loadNextImages(urqlClient),
+  );
+  const [progress, setProgress] = createSignal(navigation.getSnapshot());
+  const navigationState = createMemo(() => navigation.getState(progress()));
+  if (typeof window !== "undefined") {
+    // Solid pushes the detail history entry at the end of the render flush.
+    let unsubscribe: (() => void) | undefined;
+    const frame = requestAnimationFrame(() => {
+      unsubscribe = navigation.subscribe(() => setProgress(navigation.getSnapshot()));
+      setProgress(navigation.getSnapshot());
+    });
+    window.addEventListener("keydown", navigation.keydown);
+    onCleanup(() => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", navigation.keydown);
+      unsubscribe?.();
+      navigation.dispose();
+    });
+  }
 
   const result = useQuery(Image, () => {
     const id = Number(params.id);
@@ -37,21 +62,36 @@ export default () => {
         </Title>
       </Show>
 
+      <div
+        class={styles.viewer}
+        data-image-id={image()?.id}
+        aria-busy={navigationState().loading
+          ? "true"
+          : "false"}
+      >
+        <div class={styles["image-action"]}>
+          <Show when={image()}>
+            {current => (
+              <img alt={current().title ?? current().filename} class={styles.image} height={current().height} onLoad={scroll} src={`/img/${current().filename}`} width={current().width} />
+            )}
+          </Show>
+          <Show when={navigationState().canNext}>
+            <button class={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onClick={() => void navigation.next()} />
+          </Show>
+        </div>
+        <Show when={navigationState().canPrevious}>
+          <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick={() => void navigation.previous()}><ChevronLeft /></button>
+        </Show>
+        <Show when={navigationState().canNext}>
+          <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick={() => void navigation.next()}><ChevronRight /></button>
+        </Show>
+        <span role="status">{navigationState().error}</span>
+      </div>
+
       <Switch>
         <Match when={image()}>
           {image => (
             <div>
-              <div class={styles.viewer}>
-                <img
-                  alt={image().title ?? image().filename}
-                  class={styles.image}
-                  height={image().height}
-                  onLoad={scroll}
-                  src={`/img/${image().filename}`}
-                  width={image().width}
-                />
-              </div>
-
               <div class="container">
                 <div class={styles["meta-container"]}>
                   <div class={styles["meta-title"]}>

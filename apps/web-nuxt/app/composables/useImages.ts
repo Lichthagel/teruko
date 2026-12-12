@@ -20,19 +20,17 @@ const getRequest = (
       tags,
       after: sort === "NEWEST" || sort === "RANDOM"
         ? cursor
-        : undefined,
+        : null,
       before: sort === "OLDEST"
         ? cursor
-        : undefined,
+        : null,
       first: sort === "NEWEST" || sort === "RANDOM"
         ? 20
-        : undefined,
+        : null,
       last: sort === "OLDEST"
         ? 20
-        : undefined,
-      random: sort === "RANDOM"
-        ? true
-        : undefined,
+        : null,
+      random: sort === "RANDOM",
     },
   );
 

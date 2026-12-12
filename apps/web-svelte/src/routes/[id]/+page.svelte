@@ -1,25 +1,44 @@
 <script lang="ts">
   import type { EventHandler } from "svelte/elements";
+  import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { Download } from "@lucide/svelte";
+  import { ChevronLeft, ChevronRight, Download } from "@lucide/svelte";
   import { getContextClient, queryStore } from "@urql/svelte";
   import styles from "client-css/m/imagepage.module.css";
-  import { Image } from "client-graphql/snippets";
+  import { Image, loadNextImages } from "client-graphql/snippets";
+  import { createImageNavigation } from "client-virtual";
+  import { onMount } from "svelte";
   import ErrorMessage from "#lib/components/status/ErrorMessage.svelte";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
   import TagChip from "#lib/components/TagChip.svelte";
 
-  const { id } = page.params;
+  const client = getContextClient();
+  const navigation = createImageNavigation(
+    () => Number(page.params.id),
+    id => goto(resolve("/[id]", {
+      id: String(id),
+    }), { replaceState: true, reset: false }),
+    loadNextImages(client),
+  );
+  let progress = $state(navigation.getSnapshot());
+  const navigationState = $derived(navigation.getState(progress));
+  onMount(() => {
+    const unsubscribe = navigation.subscribe(() => progress = navigation.getSnapshot());
+    return () => {
+      unsubscribe();
+      navigation.dispose();
+    };
+  });
 
-  const result = queryStore({
-    client: getContextClient(),
+  const result = $derived(queryStore({
+    client,
     query: Image,
     variables: {
-      id: Number.parseInt(id!),
+      id: Number.parseInt(page.params.id!),
     },
-    pause: !id,
-  });
+    pause: !page.params.id,
+  }));
 
   const image = $derived($result.data?.image);
   const fileExt = $derived(image?.filename.split(".").pop());
@@ -38,9 +57,11 @@
     : ""}てる子</title>
 </svelte:head>
 
-{#if image}
-  <div>
-    <div class={styles.viewer}>
+<svelte:window onkeydown={navigation.keydown} />
+
+<div class={styles.viewer} data-image-id={image?.id} aria-busy={navigationState.loading}>
+  <div class={styles["image-action"]}>
+    {#if image}
       <img
         alt={image.title ?? image.filename}
         class={styles.image}
@@ -49,8 +70,22 @@
         src={`/img/${image.filename}`}
         width={image.width}
       />
-    </div>
+    {/if}
+    {#if navigationState.canNext}
+      <button class={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onclick={() => void navigation.next()}></button>
+    {/if}
+  </div>
+  {#if navigationState.canPrevious}
+    <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onclick={() => void navigation.previous()}><ChevronLeft /></button>
+  {/if}
+  {#if navigationState.canNext}
+    <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onclick={() => void navigation.next()}><ChevronRight /></button>
+  {/if}
+  <span role="status">{navigationState.error}</span>
+</div>
 
+{#if image}
+  <div>
     <div class="container">
       <div class={styles["meta-container"]}>
         <div class={styles["meta-title"]}>

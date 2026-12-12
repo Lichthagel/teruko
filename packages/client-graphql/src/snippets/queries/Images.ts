@@ -1,4 +1,5 @@
-import type { ImageExt } from "models";
+import type { Client } from "@urql/core";
+import type { ImageExt, ImageSort } from "models";
 import { gql } from "@urql/core";
 
 export type ImagesResult = {
@@ -55,6 +56,7 @@ query Images(
         height
         tags {
           slug
+          approved
           category {
             color
           }
@@ -70,3 +72,26 @@ query Images(
   }
 }
 `;
+
+export const loadNextImages = (client: Client) => async (tags: readonly string[], sort: ImageSort, cursor: string) => {
+  const oldest = sort === "OLDEST";
+  const random = sort === "RANDOM";
+  const result = await client.query(Images, {
+    tags,
+    random,
+    after: oldest ? null : cursor,
+    before: oldest ? cursor : null,
+    first: oldest ? null : 20,
+    last: oldest ? 20 : null,
+  }, {
+    requestPolicy: random ? "network-only" : "cache-first",
+  }).toPromise();
+  if (result.error || !result.data) {
+    throw result.error ?? new Error("Unable to load the next image.");
+  }
+  const { edges, pageInfo } = result.data.images;
+  return {
+    edges,
+    hasNextPage: oldest ? pageInfo.hasPreviousPage : pageInfo.hasNextPage,
+  };
+};

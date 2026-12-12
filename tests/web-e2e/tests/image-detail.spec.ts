@@ -1,5 +1,22 @@
+import type { Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { seededImage } from "./fixtures";
+
+const isImagesResponse = (response: Response) => {
+  const request = response.request();
+  const url = new URL(request.url());
+  const operation = request.method() === "POST"
+    ? request.postDataJSON().operationName
+    : url.searchParams.get("operationName");
+  return url.pathname === "/graphql" && operation === "Images";
+};
+
+const getImagesVariables = (response: Response) => {
+  const request = response.request();
+  return request.method() === "POST"
+    ? request.postDataJSON().variables
+    : JSON.parse(new URL(request.url()).searchParams.get("variables") ?? "{}");
+};
 
 test.describe("image detail", () => {
   test("reserves the fitted portrait size before the image loads", async ({ page }) => {
@@ -46,6 +63,324 @@ test.describe("image detail", () => {
     for (const format of ["original", "avif", "webp"]) {
       await expect(page.locator(`a[href="/${seededImage.id}/${format}"]`)).toBeVisible();
     }
+  });
+
+  for (const sort of ["NEWEST", "OLDEST", "RANDOM"] as const) {
+    test(`navigates through the ${sort} gallery order`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+      await page.route("**/img/*", route => route.fulfill({
+        contentType: "image/svg+xml",
+        body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+      }));
+      await page.goto("/");
+      if (sort !== "NEWEST") {
+        const sortedPage = page.waitForResponse((response) => {
+          if (!isImagesResponse(response)) {
+            return false;
+          }
+          const variables = getImagesVariables(response);
+          return sort === "OLDEST"
+            ? variables.last === 20
+            : variables.random === true;
+        });
+        await page.locator("select").selectOption(sort);
+        await sortedPage;
+      }
+
+      const gallery = page.locator("[data-gallery]");
+      const hrefs: string[] = [];
+      for (let index = 0; index < 3; index++) {
+        const card = gallery.locator(`[data-index="${index}"] a:has(img)`);
+        await expect(card).toBeVisible();
+        hrefs.push((await card.getAttribute("href"))!);
+      }
+
+      const firstLink = gallery.locator("[data-index='0'] a:has(img)");
+      await firstLink.click();
+      const viewer = page.locator("[data-image-id][aria-busy]");
+      const expectImage = async (index: number) => {
+        const id = hrefs[index]!.slice(1);
+        await expect(page).toHaveURL(new RegExp(`${hrefs[index]}$`));
+        await expect(viewer).toHaveAttribute("data-image-id", id);
+        await expect(page.locator("h1")).toHaveText(`Sample Image ${id}`);
+      };
+      const previous = page.locator("button[data-side-control='previous']");
+      const next = page.locator("button[data-side-control='next']");
+
+      await expectImage(0);
+      await expect(previous).toHaveCount(0);
+      await expect(next).toBeVisible();
+      await page.keyboard.press("ArrowRight");
+      await expectImage(1);
+      await expect(previous).toBeVisible();
+      await page.keyboard.press("ArrowLeft");
+      await expectImage(0);
+      await next.click();
+      await expectImage(1);
+      await page.locator("[data-image-id][aria-busy] button[data-direction='next']:not([data-side-control])").click();
+      await expectImage(2);
+      await previous.click();
+      await expectImage(1);
+    });
+  }
+
+  test("loads the next gallery page when navigating beyond loaded images", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.route("**/graphql*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const body = request.method() === "POST"
+        ? request.postDataJSON()
+        : undefined;
+      const operation = body?.operationName ?? url.searchParams.get("operationName");
+      if (operation !== "Images") {
+        await route.continue();
+        return;
+      }
+      const variables = body?.variables ?? JSON.parse(url.searchParams.get("variables") ?? "{}");
+      const start = Number(variables.after ?? 0);
+      const edges = Array.from({
+        length: Math.min(20, 21 - start),
+      }, (_, index) => {
+        const id = start + index + 1;
+        return {
+          __typename: "ImageEdge",
+          cursor: String(id),
+          node: {
+            __typename: "Image",
+            id,
+            title: `Sample Image ${id}`,
+            source: null,
+            filename: `img_${String(id).padStart(3, "0")}.jpg`,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            width: 800,
+            height: 600,
+            tags: [],
+          },
+        };
+      });
+      await route.fulfill({
+        json: {
+          data: {
+            images: {
+              __typename: "QueryImagesConnection",
+              edges,
+              pageInfo: {
+                __typename: "PageInfo",
+                startCursor: edges[0]?.cursor ?? "",
+                endCursor: edges.at(-1)?.cursor ?? "",
+                hasPreviousPage: start > 0,
+                // Simulate the remaining results disappearing after page two.
+                hasNextPage: edges.length > 0,
+              },
+            },
+          },
+        },
+      });
+    });
+    const firstPageResponse = page.waitForResponse(response =>
+      isImagesResponse(response)
+      && !getImagesVariables(response).after
+      && !getImagesVariables(response).before,
+    );
+    await page.goto("/");
+    const firstPage = await (await firstPageResponse).json();
+    const firstEdges = firstPage.data.images.edges;
+    const gallery = page.locator("[data-gallery]");
+    await expect(gallery).toHaveAttribute("data-gallery-count", "20");
+    const firstHref = await gallery.locator("[data-index='0'] a:has(img)").getAttribute("href");
+    const firstIndex = firstEdges.findIndex((edge: { node: { id: string | number } }) => String(edge.node.id) === firstHref?.slice(1));
+    expect(firstIndex).toBeGreaterThanOrEqual(0);
+    await gallery.locator("[data-index='0'] a:has(img)").click();
+    await expect(page.locator("h1")).toHaveText(firstEdges[firstIndex]!.node.title);
+    const next = page.locator("button[data-direction='next']").last();
+    await expect(next).toBeEnabled();
+    for (let index = firstIndex + 1; index < firstEdges.length; index++) {
+      await next.click();
+      await expect(page.locator("h1")).toHaveText(firstEdges[index]!.node.title);
+    }
+
+    const nextPageResponse = page.waitForResponse((response) => {
+      if (!isImagesResponse(response)) {
+        return false;
+      }
+      const variables = getImagesVariables(response);
+      return variables.after === firstEdges.at(-1)!.cursor;
+    });
+    await next.click();
+    const nextPage = await (await nextPageResponse).json();
+    expect(nextPage.errors).toBeUndefined();
+    expect(nextPage.data.images.edges).not.toHaveLength(0);
+    await expect(page.locator("h1")).toHaveText(nextPage.data.images.edges[0]!.node.title);
+    await next.click();
+    await expect(next).toHaveCount(0);
+    await expect(page.locator("[data-image-id][aria-busy] [role='status']")).toBeEmpty();
+    await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
+  });
+
+  test("does not invent a navigation order for a direct detail link", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.goto(`/${seededImage.id}`);
+    await expect(page.locator("h1")).toHaveText(seededImage.title);
+    const viewer = page.locator("[data-image-id][aria-busy]");
+    await expect(viewer.locator("img")).toBeVisible();
+    await expect(viewer.locator("button[data-side-control]")).toHaveCount(0);
+    await expect(viewer.locator("button[data-direction='next']")).toHaveCount(0);
+    await viewer.locator("img").click();
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(new RegExp(`/${seededImage.id}$`));
+  });
+
+  test("reveals the side chevrons only over their page edges", async ({ page }) => {
+    await page.setViewportSize({ width: 2200, height: 900 });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.goto("/");
+    const secondCard = page.locator("[data-index='1']");
+    const secondId = await secondCard.getAttribute("data-image-id");
+    await secondCard.locator("a:has(img)").click();
+    await expect(page).toHaveURL(`/${secondId}`);
+    const viewer = page.locator("[data-image-id][aria-busy]");
+    const previous = viewer.locator("button[data-side-control='previous']");
+    const next = viewer.locator("button[data-side-control='next']");
+    const opacity = (button: typeof previous) => button.evaluate(node => getComputedStyle(node).opacity);
+    const viewerBox = await viewer.boundingBox();
+    const imageBox = await viewer.locator("img").boundingBox();
+    const previousBox = await previous.boundingBox();
+    const nextBox = await next.boundingBox();
+    expect(viewerBox && imageBox && previousBox && nextBox).toBeTruthy();
+    const positioning = (button: typeof previous) => button.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { position: style.position, top: style.top, bottom: style.bottom };
+    });
+    expect(await positioning(previous)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
+    expect(await positioning(next)).toEqual({ position: "absolute", top: "0px", bottom: "0px" });
+    expect(imageBox!.width).toBeLessThan(viewerBox!.width);
+    expect(previousBox!.x).toBeCloseTo(viewerBox!.x);
+    expect(nextBox!.x + nextBox!.width).toBeCloseTo(viewerBox!.x + viewerBox!.width);
+
+    await page.mouse.move(imageBox!.x + imageBox!.width / 2, imageBox!.y + imageBox!.height / 2);
+    await expect.poll(() => opacity(previous)).toBe("0");
+    await expect.poll(() => opacity(next)).toBe("0");
+
+    await page.mouse.move(previousBox!.x + previousBox!.width / 2, previousBox!.y + previousBox!.height / 2);
+    await expect.poll(() => opacity(previous)).toBe("1");
+    await expect.poll(() => opacity(next)).toBe("0");
+
+    await page.mouse.move(nextBox!.x + nextBox!.width / 2, nextBox!.y + nextBox!.height / 2);
+    await expect.poll(() => opacity(previous)).toBe("0");
+    await expect.poll(() => opacity(next)).toBe("1");
+  });
+
+  test("restores detail navigation after returning from a filtered gallery", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.goto("/");
+    const gallery = page.locator("[data-gallery]");
+    const cards = gallery.locator("[data-index] a:has(img)");
+    await expect(cards.nth(2)).toBeVisible();
+    const target = await cards.nth(2).getAttribute("href");
+    await cards.first().click();
+    const next = page.locator("button[data-side-control='next']");
+    await next.click();
+    await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
+    const detailUrl = page.url();
+    const tag = page.locator("button:has(span)").first();
+    const slug = (await tag.textContent())!.trim();
+    await tag.click();
+    await expect(gallery.locator("[data-index]").first()).toBeVisible();
+    const filteredFirst = await cards.first().getAttribute("href");
+    await page.goBack();
+    await expect(page).toHaveURL(detailUrl);
+    await expect(next).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(target!);
+    await page.goBack();
+    const restored = gallery.locator("[data-index='2']");
+    await expect(restored).toHaveAttribute("data-image-id", target!.slice(1));
+    await expect(restored).toBeInViewport();
+
+    await page.goForward();
+    await expect(page).toHaveURL(target!);
+    await expect(next).toBeVisible();
+    await page.goForward();
+    await expect(cards.first()).toHaveAttribute("href", filteredFirst!);
+    await expect(page.getByText(slug, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test("does not reuse a pre-reload gallery snapshot for a different gallery", async ({ page }) => {
+    await page.goto("/");
+    const first = page.locator("[data-gallery] [data-index='0'] a:has(img)");
+    const original = await first.getAttribute("href");
+    await first.click();
+    const tag = page.locator("button:has(span)").first();
+    await expect(tag).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state.terukoDetailGallery)).toBeTruthy();
+    const originalKey = await page.evaluate(() => history.state.terukoDetailGallery);
+    await page.reload();
+    await tag.click();
+    await first.click();
+    await expect(tag).toBeVisible();
+    await page.goBack();
+    await expect(first).toBeVisible();
+    expect(await page.evaluate(() => history.state.terukoGallery)).not.toBe(originalKey);
+    await page.goBack();
+    await expect(page).toHaveURL(original!);
+    await expect(tag).toBeVisible();
+    await expect(page.locator("[data-side-control]")).toHaveCount(0);
+    await page.goBack();
+    await expect(first).toHaveAttribute("href", original!);
+  });
+
+  test("keeps focus on the next chevron for repeated Enter presses", async ({ page }) => {
+    await page.goto("/");
+    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+    const second = await cards.nth(1).getAttribute("href");
+    const third = await cards.nth(2).getAttribute("href");
+    await cards.first().click();
+    const next = page.locator("button[data-side-control='next']");
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(second!);
+    await expect(next).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(third!);
+  });
+
+  test("replaces detail history while navigating and returns to the gallery", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.goto("/");
+    const gallery = page.locator("[data-gallery]");
+    const target = gallery.locator("[data-index='3']");
+    const targetId = await target.getAttribute("data-image-id");
+    await expect(target).not.toBeInViewport();
+    const firstId = await gallery.locator("[data-index='0']").getAttribute("data-image-id");
+    await gallery.locator("[data-index='0'] a:has(img)").click();
+    await expect(page).toHaveURL(`/${firstId}`);
+    await expect(page.locator("[data-image-id][aria-busy]")).toHaveAttribute("data-image-id", firstId!);
+    for (let i = 0; i < 3; i++) {
+      await page.locator("button[data-side-control='next']").click();
+    }
+    await expect(page).toHaveURL(`/${targetId}`);
+
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+    await expect(target).toBeInViewport();
+    await expect(gallery.locator("[data-index='0']")).not.toBeInViewport();
   });
 
   test("filters the gallery from a tag chip", async ({ page }, testInfo) => {

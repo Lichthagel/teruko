@@ -1,0 +1,129 @@
+import type { ImageSort } from "models";
+import type { Page } from "./page.js";
+import { mergeGalleryPage } from "./page.js";
+import { getDetailGallery } from "./scroll.js";
+
+type GalleryEdge = { cursor: string; node: { id: string | number } };
+
+export type ImageNavigationSnapshot = { loading: boolean; error: string };
+
+export const createImageNavigation = <T extends GalleryEdge>(
+  getId: () => number,
+  navigate: (id: number) => unknown,
+  loadNextPage: (tags: readonly string[], sort: ImageSort, cursor: string) => Promise<Page<T>>,
+) => {
+  let disposed = false;
+  let generation = 0;
+  let snapshot: ImageNavigationSnapshot = { loading: false, error: "" };
+  const listeners = new Set<() => void>();
+  const detail = getDetailGallery<T>();
+  const gallery = detail?.snapshot;
+  const getPosition = () => gallery?.page.edges.findIndex(edge => Number(edge.node.id) === getId()) ?? -1;
+  const publish = (next: ImageNavigationSnapshot) => {
+    snapshot = next;
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+  const getState = (progress = snapshot) => {
+    const position = getPosition();
+    return {
+      ...progress,
+      canPrevious: position > 0,
+      canNext: position >= 0 && (position < (gallery?.page.edges.length ?? 0) - 1 || !!gallery?.page.hasNextPage),
+    };
+  };
+
+  const move = async (direction: "previous" | "next") => {
+    if (!gallery || disposed || snapshot.loading) {
+      return;
+    }
+
+    const position = getPosition();
+    const target = position + (direction === "previous"
+      ? -1
+      : 1);
+    if (position < 0 || target < 0 || (target >= gallery.page.edges.length && !gallery.page.hasNextPage)) {
+      return;
+    }
+
+    publish({ loading: true, error: "" });
+    const currentId = getId();
+    const requestGeneration = generation;
+    const active = () => !disposed && generation === requestGeneration;
+    const { page, tags, sort, returnTo } = gallery;
+    let error = "";
+    try {
+      if (target >= page.edges.length) {
+        const cursor = page.edges.at(-1)?.cursor;
+        if (!cursor) {
+          throw new Error("Unable to load the next image.");
+        }
+        const nextPage = await loadNextPage(tags, sort, cursor);
+        if (!active() || currentId !== getId()) {
+          return;
+        }
+        gallery.page = mergeGalleryPage(page, nextPage.edges, nextPage.hasNextPage, cursor);
+      }
+
+      const image = gallery.page.edges[target]?.node;
+      if (!image) {
+        return;
+      }
+      gallery.returnTo = String(image.id);
+      await navigate(Number(image.id));
+      if (active()) {
+        detail.bind();
+      }
+    } catch {
+      if (active()) {
+        gallery.returnTo = returnTo;
+        error = "Unable to load the image. Please try again.";
+      }
+    } finally {
+      if (active()) {
+        publish({ loading: false, error });
+      }
+    }
+  };
+
+  return {
+    getSnapshot: () => snapshot,
+    getState,
+    subscribe: (listener: () => void) => {
+      disposed = false;
+      detail?.bind();
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    previous: () => move("previous"),
+    next: () => move("next"),
+    keydown: (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      if (event.composedPath().some(target => target instanceof HTMLElement
+        && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable || target.getAttribute("role") === "textbox"))) {
+        return;
+      }
+      const direction = event.key === "ArrowLeft"
+        ? "previous"
+        : event.key === "ArrowRight"
+          ? "next"
+          : undefined;
+      if (!direction || getPosition() < 0) {
+        return;
+      }
+      event.preventDefault();
+      void move(direction);
+    },
+    dispose: () => {
+      disposed = true;
+      generation++;
+      snapshot = { loading: false, error: "" };
+      listeners.clear();
+    },
+  };
+};
