@@ -33,8 +33,8 @@ export const createImageNavigation = <T extends GalleryEdge>(
       : -1;
     return {
       ...progress,
-      canPrevious: !progress.loading && position > 0,
-      canNext: !progress.loading && position >= 0 && (position < (gallery?.page.edges.length ?? 0) - 1 || !!gallery?.page.hasNextPage),
+      canPrevious: position > 0,
+      canNext: position >= 0 && (position < (gallery?.page.edges.length ?? 0) - 1 || !!gallery?.page.hasNextPage),
     };
   };
 
@@ -70,7 +70,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
         page = mergeGalleryPage(page, nextPage.edges, nextPage.hasNextPage, cursor);
         updateActiveGallery(key, page);
         if (target >= page.edges.length) {
-          throw new Error("No new images returned. Try again.");
+          return;
         }
       }
 

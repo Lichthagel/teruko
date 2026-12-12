@@ -7,6 +7,7 @@ import { Image, Images } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
 
 definePageMeta({
+  key: "image-detail",
   scrollToTop: (to, from) => to.name !== from.name,
 });
 

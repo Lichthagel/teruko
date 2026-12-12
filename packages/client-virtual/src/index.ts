@@ -5,7 +5,7 @@ export { createImageNavigation } from "./navigation.js";
 export type { ImageNavigationSnapshot } from "./navigation.js";
 export { isNearGalleryEnd, mergeGalleryPage } from "./page.js";
 export type { Page } from "./page.js";
-export { captureGalleryAnchor, hasGallerySnapshot, readGallery, restoreGalleryScroll, saveGallery } from "./scroll.js";
+export { captureGalleryAnchor, hasGallerySnapshot, readGallery, readGalleryFilters, restoreGalleryScroll, saveGallery } from "./scroll.js";
 export type { GalleryAnchor } from "./scroll.js";
 
 export type Image = { id: string | number; width: number; height: number; tags?: readonly { slug: string }[] | null };

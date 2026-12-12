@@ -144,7 +144,7 @@ test.describe("image detail", () => {
       const variables = body?.variables ?? JSON.parse(url.searchParams.get("variables") ?? "{}");
       const start = Number(variables.after ?? 0);
       const edges = Array.from({
-        length: Math.min(20, 64 - start),
+        length: Math.min(20, 21 - start),
       }, (_, index) => {
         const id = start + index + 1;
         return {
@@ -175,7 +175,8 @@ test.describe("image detail", () => {
                 startCursor: edges[0]?.cursor ?? "",
                 endCursor: edges.at(-1)?.cursor ?? "",
                 hasPreviousPage: start > 0,
-                hasNextPage: start + edges.length < 64,
+                // Simulate the remaining results disappearing after page two.
+                hasNextPage: edges.length > 0,
               },
             },
           },
@@ -216,6 +217,10 @@ test.describe("image detail", () => {
     expect(nextPage.errors).toBeUndefined();
     expect(nextPage.data.images.edges).not.toHaveLength(0);
     await expect(page.locator("h1")).toHaveText(nextPage.data.images.edges[0]!.node.title);
+    await next.click();
+    await expect(next).toHaveCount(0);
+    await expect(page.locator("[data-image-id][aria-busy] [role='status']")).toBeEmpty();
+    await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
   });
 
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {
@@ -279,6 +284,7 @@ test.describe("image detail", () => {
   });
 
   test("restores detail navigation after returning from a filtered gallery", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
     await page.goto("/");
     const gallery = page.locator("[data-gallery]");
     const cards = gallery.locator("[data-index] a:has(img)");
@@ -296,6 +302,25 @@ test.describe("image detail", () => {
     await expect(next).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(target!);
+    await page.goBack();
+    const restored = gallery.locator("[data-index='2']");
+    await expect(restored).toHaveAttribute("data-image-id", target!.slice(1));
+    await expect(restored).toBeInViewport();
+  });
+
+  test("keeps focus on the next chevron for repeated Enter presses", async ({ page }) => {
+    await page.goto("/");
+    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+    const second = await cards.nth(1).getAttribute("href");
+    const third = await cards.nth(2).getAttribute("href");
+    await cards.first().click();
+    const next = page.locator("button[data-side-control='next']");
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(second!);
+    await expect(next).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(third!);
   });
 
   test("replaces detail history while navigating and returns to the gallery", async ({ page }) => {

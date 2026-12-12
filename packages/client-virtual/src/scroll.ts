@@ -1,4 +1,5 @@
 import type { Virtualizer } from "@tanstack/virtual-core";
+import type { ImageSort } from "models";
 import type { Page } from "./page.js";
 
 export type GalleryAnchor = { id: string; top: number };
@@ -8,7 +9,7 @@ const detailKey = "terukoDetailGallery";
 type GallerySnapshot = {
   filters: string;
   tags: readonly string[];
-  sort: string;
+  sort: ImageSort;
   anchor: GalleryAnchor;
   page: Page<unknown>;
   returnTo?: string;
@@ -35,7 +36,7 @@ export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefin
   return anchor;
 };
 
-export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly string[], sort: string, page: Page<T>) => {
+export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly string[], sort: ImageSort, page: Page<T>) => {
   if (!anchor) {
     return;
   }
@@ -45,7 +46,7 @@ export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly
   snapshots.delete(key);
   snapshots.set(key, {
     filters: JSON.stringify([tags, sort]),
-    tags,
+    tags: [...tags],
     sort,
     anchor,
     page,
@@ -53,6 +54,19 @@ export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly
   pendingSnapshotKey = key;
   if (snapshots.size > 10) {
     snapshots.delete(snapshots.keys().next().value!);
+  }
+};
+
+export const readGalleryFilters = () => {
+  if (typeof window === "undefined") {
+    return;
+  }
+  const saved = snapshots.get(window.history.state?.[historyKey]);
+  if (saved) {
+    return {
+      tags: [...saved.tags],
+      sort: saved.sort,
+    };
   }
 };
 
