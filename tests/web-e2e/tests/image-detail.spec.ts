@@ -16,15 +16,15 @@ test.describe("image detail", () => {
     await page.goto("/5", { waitUntil: "domcontentloaded" });
     const image = page.locator(`img[src="${src}"]`);
     try {
-      for (const [width, height, fittedWidth, fittedHeight] of [
+      for (const [width, height, boxWidth, boxHeight] of [
         [1000, 1400, 800, 1200],
-        [1000, 900, 600, 900],
+        [1000, 900, 800, 900],
         [414, 846, 414, 621],
       ] as const) {
         await page.setViewportSize({ width, height });
-        await expect(image).toHaveCSS("width", `${fittedWidth}px`);
-        await expect(image).toHaveCSS("height", `${fittedHeight}px`);
-        await expect(image.locator("..")).toHaveCSS("height", `${fittedHeight}px`);
+        await expect(image).toHaveCSS("width", `${boxWidth}px`);
+        await expect(image).toHaveCSS("height", `${boxHeight}px`);
+        await expect(image.locator("..")).toHaveCSS("height", `${boxHeight}px`);
       }
     }
     finally {

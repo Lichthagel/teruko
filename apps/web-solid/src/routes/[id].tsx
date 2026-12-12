@@ -48,7 +48,6 @@ export default () => {
                   height={image().height}
                   onLoad={scroll}
                   src={`/img/${image().filename}`}
-                  style={{ "max-width": `min(100%, ${100 * image().width / image().height}dvh)` }}
                   width={image().width}
                 />
               </div>

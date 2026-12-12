@@ -40,7 +40,6 @@ const ImagePage = () => {
           height={image.height}
           onLoad={scroll}
           src={`/img/${image.filename}`}
-          style={{ maxWidth: `min(100%, ${100 * image.width / image.height}dvh)` }}
           width={image.width}
         />
       </div>
