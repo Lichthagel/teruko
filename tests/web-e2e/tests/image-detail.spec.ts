@@ -2,18 +2,35 @@ import { expect, test } from "@playwright/test";
 import { seededImage } from "./fixtures";
 
 test.describe("image detail", () => {
-  test("fits the viewer to a width-limited portrait image", async ({ page }) => {
-    await page.setViewportSize({ width: 414, height: 846 });
-    const src = `/img/${seededImage.filename}`;
-    await page.route(src, route => route.fulfill({
-      contentType: "image/svg+xml",
-      body: `<svg xmlns="http://www.w3.org/2000/svg" width="828" height="1242"/>`,
-    }));
-    await page.goto(`/${seededImage.id}`);
-
+  test("reserves the fitted portrait size before the image loads", async ({ page }) => {
+    // Seed image 5 is 800 x 1200.
+    const src = "/img/img_005.jpg";
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(src, async (route) => {
+      await pending;
+      await route.continue();
+    });
+    await page.goto("/5", { waitUntil: "domcontentloaded" });
     const image = page.locator(`img[src="${src}"]`);
-    await expect(image).toHaveCSS("width", "414px");
-    await expect(image).toHaveCSS("height", "621px");
+    try {
+      for (const [width, height, fittedWidth, fittedHeight] of [
+        [1000, 1400, 800, 1200],
+        [1000, 900, 600, 900],
+        [414, 846, 414, 621],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(image).toHaveCSS("width", `${fittedWidth}px`);
+        await expect(image).toHaveCSS("height", `${fittedHeight}px`);
+        await expect(image.locator("..")).toHaveCSS("height", `${fittedHeight}px`);
+      }
+    }
+    finally {
+      release();
+    }
+    await image.evaluate(element => (element as HTMLImageElement).decode());
     await expect(image.locator("..")).toHaveCSS("height", "621px");
   });
 

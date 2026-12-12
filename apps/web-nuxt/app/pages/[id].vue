@@ -51,7 +51,10 @@ useHead({
       <div :class="styles.viewer">
         <img
           :class="styles.image"
+          :height="data.image.height"
           :src="`/img/${data.image.filename}`"
+          :style="{ maxWidth: `min(100%, ${100 * data.image.width / data.image.height}dvh)` }"
+          :width="data.image.width"
           @load="scroll"
         >
       </div>
