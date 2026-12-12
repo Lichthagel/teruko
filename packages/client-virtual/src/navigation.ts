@@ -1,6 +1,6 @@
 import type { Page } from "./page.js";
 import { mergeGalleryPage } from "./page.js";
-import { readActiveGallery, updateActiveGallery } from "./scroll.js";
+import { bindDetailGallery, getDetailGalleryKey, readActiveGallery, updateActiveGallery } from "./scroll.js";
 
 type GalleryEdge = { cursor: string; node: { id: string | number } };
 type ActiveGallery<T> = { tags: readonly string[]; sort: string; page: Page<T> };
@@ -17,7 +17,8 @@ export const createImageNavigation = <T extends GalleryEdge>(
   let generation = 0;
   let snapshot: ImageNavigationSnapshot = { loading: false, error: "" };
   const listeners = new Set<() => void>();
-  const getGallery = () => readActiveGallery<T>();
+  const key = getDetailGalleryKey();
+  const getGallery = () => readActiveGallery<T>(key);
   const getPosition = (edges: T[]) => edges.findIndex(edge => Number(edge.node.id) === getId());
   const publish = (next: ImageNavigationSnapshot) => {
     snapshot = next;
@@ -67,7 +68,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
           return;
         }
         page = mergeGalleryPage(page, nextPage.edges, nextPage.hasNextPage, cursor);
-        updateActiveGallery(page);
+        updateActiveGallery(key, page);
         if (target >= page.edges.length) {
           throw new Error("No new images returned. Try again.");
         }
@@ -75,11 +76,14 @@ export const createImageNavigation = <T extends GalleryEdge>(
 
       const image = page.edges[target]?.node;
       if (image && active() && currentId === getId()) {
-        updateActiveGallery(page, image.id);
+        updateActiveGallery(key, page, image.id);
         try {
           await navigate(Number(image.id));
+          if (active()) {
+            bindDetailGallery(key);
+          }
         } catch (error) {
-          updateActiveGallery(page, currentId);
+          updateActiveGallery(key, page, currentId);
           throw error;
         }
       }
@@ -98,6 +102,8 @@ export const createImageNavigation = <T extends GalleryEdge>(
     getSnapshot: () => snapshot,
     getState,
     subscribe: (listener: () => void) => {
+      disposed = false;
+      bindDetailGallery(key);
       listeners.add(listener);
       return () => {
         listeners.delete(listener);

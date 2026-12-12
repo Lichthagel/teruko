@@ -4,6 +4,7 @@ import type { Page } from "./page.js";
 export type GalleryAnchor = { id: string; top: number };
 
 const historyKey = "terukoGallery";
+const detailKey = "terukoDetailGallery";
 type GallerySnapshot = {
   filters: string;
   tags: readonly string[];
@@ -14,7 +15,7 @@ type GallerySnapshot = {
 };
 const snapshots = new Map<number, GallerySnapshot>();
 let nextKey = 0;
-let activeSnapshotKey: number | undefined;
+let pendingSnapshotKey: number | undefined;
 
 export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefined => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -49,7 +50,7 @@ export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly
     anchor,
     page,
   });
-  activeSnapshotKey = key;
+  pendingSnapshotKey = key;
   if (snapshots.size > 10) {
     snapshots.delete(snapshots.keys().next().value!);
   }
@@ -59,9 +60,9 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
   if (typeof window === "undefined") {
     return;
   }
+  pendingSnapshotKey = undefined;
   const snapshot = snapshots.get(window.history.state?.[historyKey]);
   if (snapshot?.filters === JSON.stringify([tags, sort])) {
-    activeSnapshotKey = window.history.state?.[historyKey];
     return {
       anchor: snapshot.returnTo
         ? { id: snapshot.returnTo, top: 16 }
@@ -69,13 +70,27 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
       page: snapshot.page as Page<T>,
     };
   }
-  activeSnapshotKey = undefined;
 };
 
-export const readActiveGallery = <T>() => {
-  const snapshot = activeSnapshotKey === undefined
+export const getDetailGalleryKey = (): number | undefined => typeof window === "undefined"
+  ? undefined
+  : window.history.state?.[detailKey] ?? pendingSnapshotKey;
+
+export const bindDetailGallery = (key: number | undefined) => {
+  if (key === undefined || !snapshots.has(key)) {
+    return;
+  }
+  // The router creates a new history entry on open and can replace its state on next/previous.
+  if (window.history.state?.[detailKey] !== key) {
+    window.history.replaceState({ ...window.history.state, [detailKey]: key }, "");
+  }
+  pendingSnapshotKey = key;
+};
+
+export const readActiveGallery = <T>(key: number | undefined) => {
+  const snapshot = key === undefined
     ? undefined
-    : snapshots.get(activeSnapshotKey);
+    : snapshots.get(key);
   return snapshot
     ? {
         tags: snapshot.tags,
@@ -85,10 +100,10 @@ export const readActiveGallery = <T>() => {
     : undefined;
 };
 
-export const updateActiveGallery = <T>(page: Page<T>, returnTo?: string | number) => {
-  const snapshot = activeSnapshotKey === undefined
+export const updateActiveGallery = <T>(key: number | undefined, page: Page<T>, returnTo?: string | number) => {
+  const snapshot = key === undefined
     ? undefined
-    : snapshots.get(activeSnapshotKey);
+    : snapshots.get(key);
   if (!snapshot) {
     return;
   }

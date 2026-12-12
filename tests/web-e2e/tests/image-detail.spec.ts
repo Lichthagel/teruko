@@ -278,27 +278,50 @@ test.describe("image detail", () => {
     await expect.poll(() => opacity(next)).toBe("1");
   });
 
-  test("replaces detail history while navigating and returns to the gallery", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+  test("restores detail navigation after returning from a filtered gallery", async ({ page }) => {
+    await page.goto("/");
+    const gallery = page.locator("[data-gallery]");
+    const cards = gallery.locator("[data-index] a:has(img)");
+    await expect(cards.nth(2)).toBeVisible();
+    const target = await cards.nth(2).getAttribute("href");
+    await cards.first().click();
+    const next = page.locator("button[data-side-control='next']");
+    await next.click();
+    await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
+    const detailUrl = page.url();
+    await page.locator("button:has(span)").first().click();
+    await expect(gallery.locator("[data-index]").first()).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(detailUrl);
+    await expect(next).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(target!);
+  });
+
+  test("replaces detail history while navigating and returns to the gallery", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
     await page.route("**/img/*", route => route.fulfill({
       contentType: "image/svg+xml",
       body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
     }));
     await page.goto("/");
     const gallery = page.locator("[data-gallery]");
-    const secondCard = gallery.locator("[data-index='1']");
-    const secondId = (await secondCard.getAttribute("data-image-id"))!;
+    const target = gallery.locator("[data-index='3']");
+    const targetId = await target.getAttribute("data-image-id");
+    await expect(target).not.toBeInViewport();
     const firstId = await gallery.locator("[data-index='0']").getAttribute("data-image-id");
     await gallery.locator("[data-index='0'] a:has(img)").click();
     await expect(page).toHaveURL(`/${firstId}`);
     await expect(page.locator("[data-image-id][aria-busy]")).toHaveAttribute("data-image-id", firstId!);
-    await page.keyboard.press("ArrowRight");
-    await expect(page).toHaveURL(`/${secondId}`);
-    await expect(page.locator("[data-image-id][aria-busy]")).toHaveAttribute("data-image-id", secondId);
+    for (let i = 0; i < 3; i++) {
+      await page.locator("button[data-side-control='next']").click();
+    }
+    await expect(page).toHaveURL(`/${targetId}`);
 
     await page.goBack();
     await expect(page).toHaveURL("/");
-    await expect(gallery.locator(`[data-image-id="${secondId}"]`)).toBeInViewport();
+    await expect(target).toBeInViewport();
+    await expect(gallery.locator("[data-index='0']")).not.toBeInViewport();
   });
 
   test("filters the gallery from a tag chip", async ({ page }, testInfo) => {
