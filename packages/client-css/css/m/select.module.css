@@ -15,17 +15,17 @@
     position: absolute;
     left: var(--size-2);
   }
+}
 
-  select {
-    border: 0;
-    color: var(--text);
-    height: 100%;
-    width: 100%;
-    background-color: transparent;
-    padding: var(--size-2);
-  }
+.select select {
+  border: 0;
+  color: var(--text);
+  height: 100%;
+  width: 100%;
+  background-color: transparent;
+  padding: var(--size-2);
+}
 
-  &:has(.icon) select {
-    padding-inline-start: calc(2rem + var(--size-2));
-  }
+.select:has(.icon) select {
+  padding-inline-start: calc(2rem + var(--size-2));
 }

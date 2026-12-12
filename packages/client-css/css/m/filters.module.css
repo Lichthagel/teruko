@@ -40,14 +40,14 @@
         background-color: rgb(0 0 0 / 20%);
       }
     }
-
-    svg {
-      display: block;
-    }
   }
 
   &.reset {
     background: transparent;
     color: var(--text);
   }
+}
+
+.tag-query > button svg {
+  display: block;
 }
