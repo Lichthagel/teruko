@@ -1,8 +1,14 @@
 @use "../variables";
 
+.viewer {
+  margin-inline: -(variables.$page-margin);
+  height: fit-content;
+}
+
 .image {
   margin-inline: auto;
   max-height: 100vh;
+  max-height: 100dvh;
   object-fit: contain;
 }
 

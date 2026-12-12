@@ -40,14 +40,16 @@
 
 {#if image}
   <div>
-    <img
-      alt={image.title ?? image.filename}
-      class={styles.image}
-      height={image.height}
-      onload={scroll}
-      src={`/img/${image.filename}`}
-      width={image.width}
-    />
+    <div class={styles.viewer}>
+      <img
+        alt={image.title ?? image.filename}
+        class={styles.image}
+        height={image.height}
+        onload={scroll}
+        src={`/img/${image.filename}`}
+        width={image.width}
+      />
+    </div>
 
     <div class="container">
       <div class={styles["meta-container"]}>

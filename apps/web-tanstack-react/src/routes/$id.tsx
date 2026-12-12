@@ -33,14 +33,16 @@ const ImagePage = () => {
 
   return (
     <div>
-      <img
-        alt={image.title ?? image.filename}
-        className={styles.image}
-        height={image.height}
-        onLoad={scroll}
-        src={`/img/${image.filename}`}
-        width={image.width}
-      />
+      <div className={styles.viewer}>
+        <img
+          alt={image.title ?? image.filename}
+          className={styles.image}
+          height={image.height}
+          onLoad={scroll}
+          src={`/img/${image.filename}`}
+          width={image.width}
+        />
+      </div>
 
       <div className="container">
         <div className={styles["meta-container"]}>
