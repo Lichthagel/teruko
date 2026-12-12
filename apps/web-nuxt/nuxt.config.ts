@@ -1,7 +1,5 @@
 import type { NuxtConfig } from "nuxt/schema";
 
-import postcssConfig from "client-css/postcss";
-
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const config: NuxtConfig = defineNuxtConfig({
   compatibilityDate: "2024-09-17",
@@ -20,7 +18,7 @@ const config: NuxtConfig = defineNuxtConfig({
   modules: [],
   plugins: ["~/plugins/urql/index.client.ts"],
   postcss: {
-    plugins: postcssConfig.plugins,
+    plugins: { autoprefixer: false },
   },
   components: [
     "~/components",
