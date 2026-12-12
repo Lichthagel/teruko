@@ -2,23 +2,22 @@
   "name": "web-solid",
   "type": "module",
   "imports": {
-    "#node-server": {
-      "types": "./src/node-server.d.ts",
-      "default": "./dist/server/node.js"
+    "#server": {
+      "types": "./src/server.d.ts",
+      "default": "./dist/server/server.js"
     }
   },
   "engines": {
-    "node": "^22.18.0 || >=23.6.0"
+    "bun": ">=1.4.4"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "node server.ts",
+    "start": "bun server.ts",
     "preview": "vite preview",
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@lucide/solid": "catalog:",
     "@solidjs/meta": "catalog:",
     "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
@@ -37,8 +36,9 @@
     "valibot": "catalog:"
   },
   "devDependencies": {
+    "@lucide/solid": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
-    "@types/node": "catalog:",
+    "bun-types": "catalog:",
     "tsconfig": "workspace:*",
     "vite": "catalog:"
   }

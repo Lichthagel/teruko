@@ -8,32 +8,28 @@ const workspacePath = fileURLToPath(new URL("../..", import.meta.url));
 const apps = [
   {
     args: [".output/server/index.mjs"],
-    command: process.execPath,
     cwd: "apps/web-nuxt",
     port: 3100,
   },
   {
     args: ["server.ts"],
-    command: process.execPath,
     cwd: "apps/web-solid",
     port: 3101,
   },
   {
-    args: ["build"],
-    command: process.execPath,
+    args: ["build/index.js"],
     cwd: "apps/web-svelte",
     port: 3102,
   },
   {
     args: [".output/server/index.mjs"],
-    command: process.execPath,
     cwd: "apps/web-tanstack-react",
     port: 3103,
   },
 ] as const;
 
 const run = (args: string[]) => {
-  execFileSync("pnpm", args, {
+  execFileSync("bun", args, {
     cwd: workspacePath,
     stdio: "inherit",
   });
@@ -62,17 +58,23 @@ const waitForServer = async (port: number, server: ReturnType<typeof spawn>) => 
 const globalSetup = async () => {
   if (process.env.SKIP_E2E_DB_SETUP !== "1") {
     run([
-      "--filter",
-      "server-db",
-      "exec",
+      "run",
+      "--bun",
+      "--cwd",
+      "packages/server-db",
       "drizzle-kit",
       "migrate",
     ]);
-    run(["--filter", "server-db", "run", "seed"]);
+    run([
+      "run",
+      "--cwd",
+      "packages/server-db",
+      "seed",
+    ]);
   }
 
-  const servers = apps.map(({ args, command, cwd, port }) => {
-    const server = spawn(command, args, {
+  const servers = apps.map(({ args, cwd, port }) => {
+    const server = spawn("bun", args, {
       cwd: path.join(workspacePath, cwd),
       detached: true,
       env: {

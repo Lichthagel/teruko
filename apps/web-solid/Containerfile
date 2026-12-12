@@ -1,57 +1,58 @@
-# Build stage
-FROM node:26-alpine AS builder
+# syntax=docker/dockerfile:1
 
-# Set CI environment variable for pnpm
+# Solid's native Linux compiler requires glibc.
+FROM oven/bun:1.4.4 AS workspace
+
 ENV CI=true
-
+ENV HUSKY=0
 WORKDIR /app
 
-# Copy workspace configuration and lockfile (leveraging Docker cache layers)
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json tsconfig.eslint.json .npmrc ./
+COPY package.json bun.lock bunfig.toml ./
+COPY --parents apps/*/package.json packages/*/package.json tests/*/package.json ./
 
-# Install the pnpm version declared by the workspace.
-RUN npm install --global "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1].split("+")[0]')"
+FROM workspace AS builder
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 
-# Install dependencies with frozen lockfile
-RUN pnpm fetch
-
-# Copy only the necessary source files for building
 COPY packages packages
 COPY apps apps
-# Include every workspace package manifest so pnpm can validate the lockfile.
-COPY tests/web-e2e/package.json tests/web-e2e/package.json
-COPY turbo.json graphql.config.yml ./
+COPY turbo.json graphql.config.yml tsconfig.eslint.json ./
 
-# Install dependencies with frozen lockfile
-RUN pnpm install --frozen-lockfile --offline
+RUN bun run turbo run build --filter=web-solid
 
-# Build the application
-RUN pnpm exec turbo run build --filter=web-solid
+FROM oven/bun:1.4.4-alpine AS production-deps
+ENV CI=true
+ENV HUSKY=0
+WORKDIR /app
 
-# Deploy the production server and its runtime dependencies
-RUN pnpm --filter=web-solid --prod --legacy deploy deploy
+COPY package.json bun.lock bunfig.toml ./
+COPY --parents apps/*/package.json packages/*/package.json tests/*/package.json ./
+
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --production --filter web-solid
 
 # Production stage
-FROM node:26-alpine
+FROM oven/bun:1.4.4-alpine
 
 # Create non-root user for security
-RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
+RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001 -G nodejs
 
 WORKDIR /app
 
-# Copy built application and dependencies from builder stage
-COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solid/dist ./dist
-COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solid/server.ts ./server.ts
-COPY --chown=nodejs:nodejs --from=builder /app/deploy/node_modules ./node_modules
-COPY --chown=nodejs:nodejs --from=builder /app/deploy/package.json ./package.json
+# Preserve workspace paths for Bun's workspace links.
+COPY --chown=nodejs:nodejs --from=production-deps /app /app
+COPY --chown=nodejs:nodejs --parents --from=builder /app/./packages/*/dist /app/
 COPY --chown=nodejs:nodejs --from=builder /app/packages/server-db/drizzle ./packages/server-db/drizzle
+COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solid/dist ./apps/web-solid/dist
+COPY --chown=nodejs:nodejs --from=builder /app/apps/web-solid/server.ts ./apps/web-solid/server.ts
+
+WORKDIR /app/apps/web-solid
 
 # Switch to non-root user
 USER nodejs
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD node -e "require('http').get('http://localhost:3000', (r)=>{if(r.statusCode!==200)throw new Error(r.statusCode)})"
+    CMD bun -e "const response = await fetch('http://127.0.0.1:' + process.env.PORT); process.exit(response.status === 200 ? 0 : 1)"
 
 # Expose port
 EXPOSE 3000
@@ -59,6 +60,7 @@ EXPOSE 3000
 # Set environment variables
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV IMG_FOLDER=/app/data
 
 # Start the application
-CMD ["node", "server.ts"]
+CMD ["bun", "server.ts"]
