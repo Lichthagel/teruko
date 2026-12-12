@@ -93,6 +93,9 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
     tags(),
     sort(),
   ] as const, ([currentTags, currentSort]) => {
+    if (mounted) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     const saved = mounted
       ? undefined
       : readGallery<ImagesResult["images"]["edges"][number]>(currentTags, currentSort);
