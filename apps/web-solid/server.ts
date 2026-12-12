@@ -1,5 +1,6 @@
 import process from "node:process";
 import { ensureDatabaseReady } from "server-db";
+import { MAX_REQUEST_BODY_SIZE } from "server-graphql";
 import { handleRequest } from "#server";
 
 const clientDir = `${import.meta.dir}/dist/client`;
@@ -27,6 +28,7 @@ ensureDatabaseReady().then(() => {
   const server = Bun.serve({
     hostname: process.env.HOST ?? "0.0.0.0",
     port: Number(process.env.PORT ?? 3000),
+    maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
     fetch(request) {
       if (request.method === "GET" || request.method === "HEAD") {
         const asset = assets.get(new URL(request.url).pathname);
