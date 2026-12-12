@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { readGalleryFilters } from "client-virtual";
+  import { readGalleryFilters, saveGalleryFilters } from "client-virtual";
   import Filters from "#lib/components/filters/Filters.svelte";
   import Gallery from "#lib/components/Gallery.svelte";
   import ScrollButtons from "#lib/components/ScrollButtons.svelte";
@@ -9,6 +9,7 @@
   if (saved) {
     Object.assign(filters, saved);
   }
+  $effect(() => saveGalleryFilters(filters.tags, filters.sort));
 </script>
 
 <svelte:head>

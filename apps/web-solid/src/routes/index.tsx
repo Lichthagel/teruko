@@ -1,8 +1,9 @@
 import { clientOnly } from "@solidjs/web";
-import { readGalleryFilters } from "client-virtual";
+import { readGalleryFilters, saveGalleryFilters } from "client-virtual";
+import { createEffect } from "solid-js";
 import { Filters } from "../components/filters/Filters";
 import ScrollButtons from "../components/ScrollButtons";
-import { setSort, setTags } from "../utils/filters";
+import { setSort, setTags, sort, tags } from "../utils/filters";
 
 const Gallery = clientOnly(() => import("../components/gallery/Gallery"));
 
@@ -12,6 +13,10 @@ export default function Home() {
     setTags(saved.tags);
     setSort(saved.sort);
   }
+  createEffect(() => [
+    tags(),
+    sort(),
+  ] as const, ([tags, sort]) => saveGalleryFilters(tags, sort));
   return (
     <>
       <div class="container">

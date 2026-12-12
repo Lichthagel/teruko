@@ -1,20 +1,18 @@
-import type { ImagesResult } from "client-graphql/snippets";
 import type { ReactEventHandler } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import styles from "client-css/m/imagepage.module.css";
-import { Image, Images } from "client-graphql/snippets";
+import { Image, loadNextImages } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { createRequest, useClient, useQuery } from "urql";
+import { useClient, useQuery } from "urql";
 import TagChip from "#/components/TagChip";
 
 const ImagePage = () => {
   const { id } = Route.useParams();
   const navigate = Route.useNavigate();
   const client = useClient();
-  type Edge = ImagesResult["images"]["edges"][number];
-  const navigation = useMemo(() => createImageNavigation<Edge>(
+  const navigation = useMemo(() => createImageNavigation(
     () => Number(id),
     id => navigate({
       to: "/$id",
@@ -24,35 +22,7 @@ const ImagePage = () => {
         id: String(id),
       },
     }),
-    async ({ tags, sort, page }) => {
-      const cursor = page.edges.at(-1)?.cursor;
-      if (!cursor) {
-        throw new Error("Unable to load the next image.");
-      }
-      const oldest = sort === "OLDEST";
-      const result = await client.executeQuery(createRequest(Images, {
-        tags,
-        after: oldest ? null : cursor,
-        before: oldest ? cursor : null,
-        first: oldest ? null : 20,
-        last: oldest ? 20 : null,
-        random: sort === "RANDOM",
-      }), {
-        requestPolicy: sort === "RANDOM"
-          ? "network-only"
-          : "cache-first",
-      }).toPromise();
-      if (result.error) {
-        throw result.error;
-      }
-      if (!result.data) {
-        throw new Error("Unable to load the next image.");
-      }
-      return {
-        edges: result.data.images.edges,
-        hasNextPage: oldest ? result.data.images.pageInfo.hasPreviousPage : result.data.images.pageInfo.hasNextPage,
-      };
-    },
+    loadNextImages(client),
   ), [client, id, navigate]);
   const progress = useSyncExternalStore(navigation.subscribe, navigation.getSnapshot, navigation.getSnapshot);
   const navigationState = navigation.getState(progress);

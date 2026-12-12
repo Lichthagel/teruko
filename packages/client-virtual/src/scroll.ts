@@ -7,12 +7,11 @@ export type GalleryAnchor = { id: string; top: number };
 const historyKey = "terukoGallery";
 const filtersKey = "terukoGalleryFilters";
 const detailKey = "terukoDetailGallery";
-type GallerySnapshot = {
-  filters: string;
+type GallerySnapshot<T = unknown> = {
   tags: readonly string[];
   sort: ImageSort;
   anchor: GalleryAnchor;
-  page: Page<unknown>;
+  page: Page<T>;
   returnTo?: string;
 };
 const snapshots = new Map<string, GallerySnapshot>();
@@ -46,7 +45,6 @@ export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly
   snapshots.delete(window.history.state?.[historyKey]);
   window.history.replaceState({ ...window.history.state, [historyKey]: key }, "");
   snapshots.set(key, {
-    filters: JSON.stringify([tags, sort]),
     tags: [...tags],
     sort,
     anchor,
@@ -81,7 +79,7 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
   }
   pendingSnapshotKey = undefined;
   const snapshot = snapshots.get(window.history.state?.[historyKey]);
-  if (snapshot?.filters === JSON.stringify([tags, sort])) {
+  if (snapshot?.sort === sort && JSON.stringify(snapshot.tags) === JSON.stringify(tags)) {
     return {
       anchor: snapshot.returnTo
         ? { id: snapshot.returnTo, top: 16 }
@@ -91,45 +89,25 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
   }
 };
 
-export const getDetailGalleryKey = (): string | undefined => typeof window === "undefined"
-  ? undefined
-  : window.history.state?.[detailKey] ?? pendingSnapshotKey;
-
-export const bindDetailGallery = (key: string | undefined) => {
-  if (key === undefined || !snapshots.has(key)) {
+export const getDetailGallery = <T>() => {
+  if (typeof window === "undefined") {
     return;
   }
-  // The router creates a new history entry on open and can replace its state on next/previous.
-  if (window.history.state?.[detailKey] !== key) {
-    window.history.replaceState({ ...window.history.state, [detailKey]: key }, "");
-  }
-  pendingSnapshotKey = key;
-};
-
-export const readActiveGallery = <T>(key: string | undefined) => {
-  const snapshot = key === undefined
-    ? undefined
-    : snapshots.get(key);
-  return snapshot
-    ? {
-        tags: snapshot.tags,
-        sort: snapshot.sort,
-        page: snapshot.page as Page<T>,
-      }
-    : undefined;
-};
-
-export const updateActiveGallery = <T>(key: string | undefined, page: Page<T>, returnTo?: string | number) => {
-  const snapshot = key === undefined
-    ? undefined
-    : snapshots.get(key);
+  const key = window.history.state?.[detailKey] ?? pendingSnapshotKey;
+  const snapshot = snapshots.get(key) as GallerySnapshot<T> | undefined;
   if (!snapshot) {
     return;
   }
-  snapshot.page = page;
-  if (returnTo !== undefined) {
-    snapshot.returnTo = String(returnTo);
-  }
+  return {
+    snapshot,
+    // Routers may replace the history state when moving between images.
+    bind() {
+      if (window.history.state?.[detailKey] !== key) {
+        window.history.replaceState({ ...window.history.state, [detailKey]: key }, "");
+      }
+      pendingSnapshotKey = key;
+    },
+  };
 };
 
 export const hasGallerySnapshot = () =>

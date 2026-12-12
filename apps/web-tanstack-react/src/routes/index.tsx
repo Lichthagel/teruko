@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { readGalleryFilters } from "client-virtual";
-import { useLayoutEffect, useState } from "react";
+import { readGalleryFilters, saveGalleryFilters } from "client-virtual";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Filters } from "#/components/filters/Filters";
 import Gallery from "#/components/gallery/Gallery";
 import ScrollButtons from "#/components/ScrollButtons";
@@ -19,15 +19,16 @@ const App = () => {
     }
   }, [initial, setTags, setSort]);
   // The gallery reads its scroll snapshot on the first render, before the provider updates.
-  const restored = tags === initial.tags
+  const gallery = tags === initial.tags && initial.saved
     ? initial.saved
-    : undefined;
+    : { tags, sort };
+  useEffect(() => saveGalleryFilters(gallery.tags, gallery.sort), [gallery.tags, gallery.sort]);
   return (
     <>
       <div className="container">
         <Filters />
 
-        <Gallery tags={restored?.tags ?? tags} sort={restored?.sort ?? sort} />
+        <Gallery {...gallery} />
       </div>
       <ScrollButtons />
     </>

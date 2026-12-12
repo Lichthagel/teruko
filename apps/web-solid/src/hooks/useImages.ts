@@ -6,7 +6,7 @@ import type { Accessor } from "solid-js";
 import { createRequest } from "@urql/core";
 import { urqlClient } from "client-graphql";
 import { Images } from "client-graphql/snippets";
-import { mergeGalleryPage, readGallery, saveGallery, saveGalleryFilters } from "client-virtual";
+import { mergeGalleryPage, readGallery, saveGallery } from "client-virtual";
 import { createEffect, createMemo, createSignal } from "solid-js";
 
 const getRequest = (
@@ -93,7 +93,6 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
     tags(),
     sort(),
   ] as const, ([currentTags, currentSort]) => {
-    saveGalleryFilters(currentTags, currentSort);
     const saved = mounted
       ? undefined
       : readGallery<ImagesResult["images"]["edges"][number]>(currentTags, currentSort);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { readGalleryFilters } from "client-virtual";
+import { readGalleryFilters, saveGalleryFilters } from "client-virtual";
 
 useHead({
   title: "てる子",
@@ -11,6 +11,7 @@ if (saved) {
   tags.value = saved.tags;
   sort.value = saved.sort;
 }
+watchEffect(() => saveGalleryFilters(tags.value, sort.value));
 </script>
 
 <template>

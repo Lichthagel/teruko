@@ -1,25 +1,24 @@
+import type { ImageSort } from "models";
 import type { Page } from "./page.js";
 import { mergeGalleryPage } from "./page.js";
-import { bindDetailGallery, getDetailGalleryKey, readActiveGallery, updateActiveGallery } from "./scroll.js";
+import { getDetailGallery } from "./scroll.js";
 
 type GalleryEdge = { cursor: string; node: { id: string | number } };
-type ActiveGallery<T> = { tags: readonly string[]; sort: string; page: Page<T> };
-type GalleryPage<T> = { edges: T[]; hasNextPage: boolean };
 
 export type ImageNavigationSnapshot = { loading: boolean; error: string };
 
 export const createImageNavigation = <T extends GalleryEdge>(
   getId: () => number,
   navigate: (id: number) => unknown,
-  loadNextPage: (gallery: ActiveGallery<T>) => Promise<GalleryPage<T>>,
+  loadNextPage: (tags: readonly string[], sort: ImageSort, cursor: string) => Promise<Page<T>>,
 ) => {
   let disposed = false;
   let generation = 0;
   let snapshot: ImageNavigationSnapshot = { loading: false, error: "" };
   const listeners = new Set<() => void>();
-  const key = getDetailGalleryKey();
-  const getGallery = () => readActiveGallery<T>(key);
-  const getPosition = (edges: T[]) => edges.findIndex(edge => Number(edge.node.id) === getId());
+  const detail = getDetailGallery<T>();
+  const gallery = detail?.snapshot;
+  const getPosition = () => gallery?.page.edges.findIndex(edge => Number(edge.node.id) === getId()) ?? -1;
   const publish = (next: ImageNavigationSnapshot) => {
     snapshot = next;
     for (const listener of listeners) {
@@ -27,10 +26,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
     }
   };
   const getState = (progress = snapshot) => {
-    const gallery = getGallery();
-    const position = gallery
-      ? getPosition(gallery.page.edges)
-      : -1;
+    const position = getPosition();
     return {
       ...progress,
       canPrevious: position > 0,
@@ -39,12 +35,11 @@ export const createImageNavigation = <T extends GalleryEdge>(
   };
 
   const move = async (direction: "previous" | "next") => {
-    const gallery = getGallery();
     if (!gallery || disposed || snapshot.loading) {
       return;
     }
 
-    const position = getPosition(gallery.page.edges);
+    const position = getPosition();
     const target = position + (direction === "previous"
       ? -1
       : 1);
@@ -56,44 +51,36 @@ export const createImageNavigation = <T extends GalleryEdge>(
     const currentId = getId();
     const requestGeneration = generation;
     const active = () => !disposed && generation === requestGeneration;
-    let page = gallery.page;
+    const { page, tags, sort, returnTo } = gallery;
+    let error = "";
     try {
       if (target >= page.edges.length) {
         const cursor = page.edges.at(-1)?.cursor;
         if (!cursor) {
           throw new Error("Unable to load the next image.");
         }
-        const nextPage = await loadNextPage(gallery);
+        const nextPage = await loadNextPage(tags, sort, cursor);
         if (!active() || currentId !== getId()) {
           return;
         }
-        page = mergeGalleryPage(page, nextPage.edges, nextPage.hasNextPage, cursor);
-        updateActiveGallery(key, page);
-        if (target >= page.edges.length) {
-          return;
-        }
+        gallery.page = mergeGalleryPage(page, nextPage.edges, nextPage.hasNextPage, cursor);
       }
 
-      const image = page.edges[target]?.node;
-      if (image && active() && currentId === getId()) {
-        updateActiveGallery(key, page, image.id);
-        try {
-          await navigate(Number(image.id));
-          if (active()) {
-            bindDetailGallery(key);
-          }
-        } catch (error) {
-          updateActiveGallery(key, page, currentId);
-          throw error;
-        }
+      const image = gallery.page.edges[target]?.node;
+      if (!image) {
+        return;
+      }
+      gallery.returnTo = String(image.id);
+      await navigate(Number(image.id));
+      if (active()) {
+        detail.bind();
       }
     } catch {
-      if (active()) {
-        publish({ loading: false, error: "Unable to load the image. Please try again." });
-      }
+      gallery.returnTo = returnTo;
+      error = "Unable to load the image. Please try again.";
     } finally {
       if (active()) {
-        publish({ ...snapshot, loading: false });
+        publish({ loading: false, error });
       }
     }
   };
@@ -103,7 +90,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
     getState,
     subscribe: (listener: () => void) => {
       disposed = false;
-      bindDetailGallery(key);
+      detail?.bind();
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -124,7 +111,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
         : event.key === "ArrowRight"
           ? "next"
           : undefined;
-      if (!direction || getPosition(getGallery()?.page.edges ?? []) < 0) {
+      if (!direction || getPosition() < 0) {
         return;
       }
       event.preventDefault();

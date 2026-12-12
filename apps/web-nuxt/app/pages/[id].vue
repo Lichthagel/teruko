@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import type { ImagesResult } from "client-graphql/snippets";
 import { ChevronLeft, ChevronRight, DownloadIcon } from "@lucide/vue";
-import { createRequest, useClientHandle, useQuery } from "@urql/vue";
+import { useClientHandle, useQuery } from "@urql/vue";
 import styles from "client-css/m/imagepage.module.css";
-import { Image, Images } from "client-graphql/snippets";
+import { Image, loadNextImages } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
 
 definePageMeta({
@@ -13,39 +12,10 @@ definePageMeta({
 
 const route = useRoute();
 const { client } = useClientHandle();
-type Edge = ImagesResult["images"]["edges"][number];
-const navigation = createImageNavigation<Edge>(
+const navigation = createImageNavigation(
   () => Number(route.params.id),
   id => navigateTo(`/${id}`, { replace: true }),
-  async ({ tags, sort, page }) => {
-    const cursor = page.edges.at(-1)?.cursor;
-    if (!cursor) {
-      throw new Error("Unable to load the next image.");
-    }
-    const oldest = sort === "OLDEST";
-    const result = await client.executeQuery(createRequest(Images, {
-      tags,
-      after: oldest ? null : cursor,
-      before: oldest ? cursor : null,
-      first: oldest ? null : 20,
-      last: oldest ? 20 : null,
-      random: sort === "RANDOM",
-    }), {
-      requestPolicy: sort === "RANDOM"
-        ? "network-only"
-        : "cache-first",
-    }).toPromise();
-    if (result.error) {
-      throw result.error;
-    }
-    if (!result.data) {
-      throw new Error("Unable to load the next image.");
-    }
-    return {
-      edges: result.data.images.edges,
-      hasNextPage: oldest ? result.data.images.pageInfo.hasPreviousPage : result.data.images.pageInfo.hasNextPage,
-    };
-  },
+  loadNextImages(client),
 );
 const progress = shallowRef(navigation.getSnapshot());
 const navigationState = computed(() => navigation.getState(progress.value));
