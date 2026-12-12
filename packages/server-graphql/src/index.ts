@@ -8,6 +8,8 @@ import {
 
 import schema from "./schema/index.js";
 
+export const MAX_REQUEST_BODY_SIZE = 500 * 1024 * 1024;
+
 export const getYoga = (
   fetchAPI: YogaServerOptions<object, object>["fetchAPI"],
 ): YogaServerInstance<object, object> =>
@@ -15,7 +17,7 @@ export const getYoga = (
     schema,
     graphqlEndpoint: "/graphql",
     fetchAPI,
-    maxRequestBodySize: 500 * 1024 * 1024,
+    maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
     plugins: [
       useGraphQlJit(),
       useAPQ(),

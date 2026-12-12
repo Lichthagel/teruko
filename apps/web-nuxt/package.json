@@ -3,11 +3,11 @@
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=21.0.0"
+    "bun": ">=1.4.4"
   },
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev",
+    "build": "bun --bun nuxt build",
+    "dev": "bun --bun nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "lint": "eslint .",
