@@ -16,11 +16,13 @@ COPY packages packages
 COPY apps apps
 COPY turbo.json graphql.config.yml tsconfig.eslint.json ./
 
-RUN bun run turbo run build --filter=web-svelte
+RUN bun run turbo run build --filter=web-svelte && \
+    find apps/web-svelte/build/server -name '*.map' -delete
 
 FROM workspace AS production-deps
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile --production --filter web-svelte
+    bun install --frozen-lockfile --production --omit=peer --filter web-svelte && \
+    find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.cts' -o -name '*.d.mts' \) -delete
 
 # Production stage
 FROM oven/bun:1.4.4-alpine
