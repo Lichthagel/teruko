@@ -4,12 +4,12 @@
   "version": "0.0.1",
   "private": true,
   "engines": {
-    "node": ">=21.0.0"
+    "bun": ">=1.4.4"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
+    "dev": "bun run --bun vite",
+    "build": "bun run --bun tsc && bun run --bun vite build",
+    "preview": "bun run --bun vite preview",
     "lint": "eslint .",
     "clean": "rm -rf dist"
   },
