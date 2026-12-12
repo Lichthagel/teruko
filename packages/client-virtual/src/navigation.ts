@@ -76,8 +76,10 @@ export const createImageNavigation = <T extends GalleryEdge>(
         detail.bind();
       }
     } catch {
-      gallery.returnTo = returnTo;
-      error = "Unable to load the image. Please try again.";
+      if (active()) {
+        gallery.returnTo = returnTo;
+        error = "Unable to load the image. Please try again.";
+      }
     } finally {
       if (active()) {
         publish({ loading: false, error });
