@@ -70,18 +70,44 @@
     text-align: center;
   }
 
+  > button[data-side-control]:focus-visible {
+    opacity: 1;
+  }
+
   @media (hover: hover) {
-    > button[data-side-control]:hover,
-    > button[data-side-control]:focus-visible {
+    > button[data-side-control]:hover {
       opacity: 1;
     }
   }
 
   @media (hover: none) {
-    > button[data-side-control] {
+    > button[data-side-control]:active {
       opacity: 1;
     }
   }
+}
+
+:global(html.detail-image-transition) {
+  view-transition-name: none;
+
+  &::view-transition {
+    pointer-events: none;
+  }
+
+  & .image {
+    view-transition-name: detail-image;
+  }
+}
+
+::view-transition-group(detail-image) {
+  animation-duration: 200ms;
+}
+
+::view-transition-old(detail-image),
+::view-transition-new(detail-image) {
+  animation-duration: 200ms;
+  height: 100%;
+  object-fit: contain;
 }
 
 .image {

@@ -44,6 +44,9 @@
   const fileExt = $derived(image?.filename.split(".").pop());
 
   const scroll: EventHandler = (e) => {
+    if (document.documentElement.classList.contains("detail-image-transition")) {
+      return;
+    }
     (e.target as HTMLElement).scrollIntoView({
       behavior: "smooth",
       block: "center",

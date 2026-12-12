@@ -51,6 +51,9 @@ const fileExt = computed<string | null>(() => data.value?.image?.filename
   : null);
 
 const scroll = (payload: Event) => {
+  if (document.documentElement.classList.contains("detail-image-transition")) {
+    return;
+  }
   (payload.target as HTMLElement).scrollIntoView({
     behavior: "smooth",
     block: "center",

@@ -200,11 +200,6 @@ test.describe("image detail", () => {
     await expect(page.locator("h1")).toHaveText(firstEdges[firstIndex]!.node.title);
     const next = page.locator("button[data-direction='next']").last();
     await expect(next).toBeEnabled();
-    for (let index = firstIndex + 1; index < firstEdges.length; index++) {
-      await next.click();
-      await expect(page.locator("h1")).toHaveText(firstEdges[index]!.node.title);
-    }
-
     const nextPageResponse = page.waitForResponse((response) => {
       if (!isImagesResponse(response)) {
         return false;
@@ -212,10 +207,18 @@ test.describe("image detail", () => {
       const variables = getImagesVariables(response);
       return variables.after === firstEdges.at(-1)!.cursor;
     });
-    await next.click();
+    const preloadedImage = page.waitForRequest("**/img/img_021.jpg");
+    for (let index = firstIndex + 1; index < firstEdges.length; index++) {
+      await next.click();
+      await expect(page.locator("h1")).toHaveText(firstEdges[index]!.node.title);
+    }
+
     const nextPage = await (await nextPageResponse).json();
     expect(nextPage.errors).toBeUndefined();
     expect(nextPage.data.images.edges).not.toHaveLength(0);
+    await preloadedImage;
+    await expect(page.locator("h1")).toHaveText(firstEdges.at(-1)!.node.title);
+    await next.click();
     await expect(page.locator("h1")).toHaveText(nextPage.data.images.edges[0]!.node.title);
     await next.click();
     await expect(next).toHaveCount(0);
@@ -281,6 +284,28 @@ test.describe("image detail", () => {
     await page.mouse.move(nextBox!.x + nextBox!.width / 2, nextBox!.y + nextBox!.height / 2);
     await expect.poll(() => opacity(previous)).toBe("0");
     await expect.poll(() => opacity(next)).toBe("1");
+  });
+
+  test.describe("touch navigation", () => {
+    test.use({
+      hasTouch: true,
+      viewport: { width: 390, height: 900 },
+    });
+
+    test("hides idle chevrons and keeps the edge controls tappable", async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+      await page.goto("/");
+      const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+      const first = await cards.first().getAttribute("href");
+      await cards.nth(1).tap();
+      const previous = page.locator("button[data-side-control='previous']");
+      const next = page.locator("button[data-side-control='next']");
+      await expect(previous).toHaveCSS("opacity", "0");
+      await expect(next).toHaveCSS("opacity", "0");
+      await previous.tap();
+      await expect(page).toHaveURL(first!);
+      await expect(next).toHaveCSS("opacity", "0");
+    });
   });
 
   test("restores detail navigation after returning from a filtered gallery", async ({ page }) => {
