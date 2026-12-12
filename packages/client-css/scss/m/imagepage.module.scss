@@ -1,8 +1,12 @@
 @use "../variables";
 
 .image {
-  margin-inline: auto;
+  // Center across both page margins when the image exceeds the content width.
+  justify-self: unsafe center;
+  width: auto;
+  max-width: calc(100% + 2 * variables.$page-margin);
   max-height: 100vh;
+  max-height: 100dvh;
   object-fit: contain;
 }
 
