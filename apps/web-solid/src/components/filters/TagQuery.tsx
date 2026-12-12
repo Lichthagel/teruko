@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { BadgeCheck, Pencil, X } from "@lucide/solid";
-import styles from "client-css/m/filters.module.scss";
+import styles from "client-css/m/filters.module.css";
 import { Tag } from "client-graphql/snippets";
 import { createSignal, Show } from "solid-js";
 import { useQuery } from "../../hooks/useQuery";

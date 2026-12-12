@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import styles from "client-css/m/nav.module.scss";
+import styles from "client-css/m/nav.module.css";
 import { Plus } from "lucide-react";
 
 const Nav = () => {

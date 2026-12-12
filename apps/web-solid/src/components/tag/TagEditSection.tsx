@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
 import { Save } from "@lucide/solid";
-import styles from "client-css/m/tag.module.scss";
+import styles from "client-css/m/tag.module.css";
 import { urqlClient } from "client-graphql";
 import { TagEdit, UpdateTag } from "client-graphql/snippets";
 import { createSignal, Match, Switch } from "solid-js";

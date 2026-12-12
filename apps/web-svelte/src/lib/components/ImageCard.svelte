@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ImageExt } from "models";
   import { resolve } from "$app/paths";
-  import styles from "client-css/m/gallery.module.scss";
+  import styles from "client-css/m/gallery.module.css";
   import { filters } from "#lib/filters.svelte.js";
 
   type Props = {

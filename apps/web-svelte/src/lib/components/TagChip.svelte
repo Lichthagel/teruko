@@ -3,7 +3,7 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { BadgeCheck } from "@lucide/svelte";
-  import styles from "client-css/m/imagepage.module.scss";
+  import styles from "client-css/m/imagepage.module.css";
   import { filters } from "#lib/filters.svelte.js";
 
   type Props = {

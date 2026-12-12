@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LucideIcon } from "@lucide/vue";
 import { LoaderCircle } from "@lucide/vue";
-import styles from "client-css/m/taginput.module.scss";
+import styles from "client-css/m/taginput.module.css";
 import { useSuggestions } from "#imports";
 
 const { clearOnSubmit = true } = defineProps<{

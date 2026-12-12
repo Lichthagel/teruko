@@ -2,7 +2,7 @@ import type { LucideIcon } from "@lucide/solid";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { Dynamic } from "@solidjs/web";
-import styles from "client-css/m/button.module.scss";
+import styles from "client-css/m/button.module.css";
 import { omit } from "solid-js";
 
 export type ButtonProps = {

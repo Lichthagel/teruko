@@ -2,7 +2,7 @@ import { Title } from "@solidjs/meta";
 import { Loading } from "solid-js";
 import Nav from "./components/Nav";
 import { Router } from "./router";
-import "client-css/global.scss";
+import "client-css/global.css";
 
 const App = () => {
   return (

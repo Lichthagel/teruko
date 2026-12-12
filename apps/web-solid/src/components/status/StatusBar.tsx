@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import styles from "client-css/m/status.module.scss";
+import styles from "client-css/m/status.module.css";
 
 export const StatusBar: Component<{
   error?: boolean;

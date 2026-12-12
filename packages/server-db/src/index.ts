@@ -1,17 +1,17 @@
+/// <reference types="bun-types" />
+
+import { SQL } from "bun";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/bun-sql";
+import { migrate } from "drizzle-orm/bun-sql/migrator";
 import env from "server-env";
 
 import schema from "./schema/index.js";
 
-const pool = new Pool({
-  connectionString: env.DATABASE_URL,
-});
+const client = new SQL(env.DATABASE_URL);
 
 const findMigrationsFolder = () => {
   const moduleDirectory = dirname(fileURLToPath(import.meta.url));
@@ -45,31 +45,31 @@ const migrationLockId = 742391028;
 let migrationPromise: Promise<void> | undefined;
 
 export const db = drizzle({
-  client: pool,
+  client,
   schema,
   logger: env.NODE_ENV === "development",
 });
 
 const migrateDatabase = async () => {
-  const client = await pool.connect();
+  const lockClient = await client.reserve();
   let lockAcquired = false;
 
   try {
-    await client.query("SELECT pg_advisory_lock($1)", [migrationLockId]);
+    await lockClient`SELECT pg_advisory_lock(${migrationLockId})`;
     lockAcquired = true;
 
     if (!migrationsFolder) {
       throw new Error("Could not locate server-db Drizzle migrations");
     }
 
-    await migrate(drizzle({ client, schema }), { migrationsFolder });
+    await migrate(db, { migrationsFolder });
   } finally {
     try {
       if (lockAcquired) {
-        await client.query("SELECT pg_advisory_unlock($1)", [migrationLockId]);
+        await lockClient`SELECT pg_advisory_unlock(${migrationLockId})`;
       }
     } finally {
-      client.release();
+      await lockClient.release();
     }
   }
 };

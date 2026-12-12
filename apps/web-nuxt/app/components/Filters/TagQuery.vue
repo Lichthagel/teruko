@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BadgeCheck, Pencil, X } from "@lucide/vue";
 import { useQuery } from "@urql/vue";
-import styles from "client-css/m/filters.module.scss";
+import styles from "client-css/m/filters.module.css";
 import { Tag } from "client-graphql/snippets";
 
 const props = defineProps<{

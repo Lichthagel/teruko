@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import styles from "client-css/m/filters.module.scss";
+import styles from "client-css/m/filters.module.css";
 import { Tag } from "client-graphql/snippets";
 import { BadgeCheck, Pencil, X } from "lucide-react";
 import { useCallback, useState } from "react";

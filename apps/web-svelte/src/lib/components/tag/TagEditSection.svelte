@@ -3,7 +3,7 @@
   import type { UpdateTagResult } from "client-graphql/snippets";
   import { Save } from "@lucide/svelte";
   import { getContextClient, mutationStore, queryStore } from "@urql/svelte";
-  import styles from "client-css/m/tag.module.scss";
+  import styles from "client-css/m/tag.module.css";
   import { TagEdit, UpdateTag } from "client-graphql/snippets";
   import Button from "../common/Button.svelte";
   import Checkbox from "../common/Checkbox.svelte";

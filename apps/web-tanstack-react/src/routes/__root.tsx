@@ -1,7 +1,7 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import globalCss from "client-css/global.scss?url";
+import globalCss from "client-css/global.css?url";
 import { urqlClient } from "client-graphql";
 import { Provider } from "urql";
 import Nav from "#/components/Nav";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Tag, TagCategory } from "models";
 import { BadgeCheck } from "@lucide/vue";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 
 const props = defineProps<{
   tag: Pick<Tag, "slug" | "approved"> & { category?: Pick<TagCategory, "color"> | null };

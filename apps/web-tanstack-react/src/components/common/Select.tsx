@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { FunctionComponent, InputEventHandler } from "react";
-import styles from "client-css/m/select.module.scss";
+import styles from "client-css/m/select.module.css";
 import { useCallback } from "react";
 
 const Select: FunctionComponent<{

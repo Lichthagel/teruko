@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { TagExt } from "models";
 import type { FunctionComponent, KeyboardEventHandler } from "react";
-import styles from "client-css/m/taginput.module.scss";
+import styles from "client-css/m/taginput.module.css";
 import { TagSuggestions } from "client-graphql/snippets";
 import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";

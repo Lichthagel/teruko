@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import styles from "client-css/m/tag.module.scss";
+import styles from "client-css/m/tag.module.css";
 import { setTags } from "../../utils/filters";
 import Dialog from "../common/Dialog";
 import TagEditSection from "./TagEditSection";

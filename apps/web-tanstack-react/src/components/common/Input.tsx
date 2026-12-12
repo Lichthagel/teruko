@@ -1,5 +1,5 @@
 import type { FunctionComponent, InputHTMLAttributes } from "react";
-import styles from "client-css/m/input.module.scss";
+import styles from "client-css/m/input.module.css";
 
 export type InputProps = {
   value: string;

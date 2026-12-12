@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLDialogAttributes } from "svelte/elements";
-  import styles from "client-css/m/dialog.module.scss";
+  import styles from "client-css/m/dialog.module.css";
 
   let { children, open = $bindable(false), class: className, ...restProps }: { children: Snippet; open?: boolean } & HTMLDialogAttributes = $props();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { House } from "@lucide/svelte";
-  import styles from "client-css/m/error.module.scss";
+  import styles from "client-css/m/error.module.css";
 
   type Props = {
     error?: Error;

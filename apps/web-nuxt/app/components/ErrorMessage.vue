@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Home } from "@lucide/vue";
-import styles from "client-css/m/error.module.scss";
+import styles from "client-css/m/error.module.css";
 
 defineProps<{
   title?: string;

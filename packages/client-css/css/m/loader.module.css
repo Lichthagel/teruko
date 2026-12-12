@@ -1,18 +1,17 @@
-@use "../variables";
-
 .skeleton {
-  height: variables.$item-height;
+  height: var(--item-height);
   width: 100%;
   background-color: var(--overlay0);
   animation: 1s infinite alternate pulsing;
-  border-radius: variables.$radius;
+  border-radius: var(--radius);
 }
 
 @keyframes pulsing {
   0% {
     opacity: 0
   }
+
   100% {
-    opacity: 100%;
+    opacity: 1;
   }
 }

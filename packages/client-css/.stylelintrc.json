@@ -1,13 +1,11 @@
 {
   "extends": [
-    "stylelint-config-standard-scss"
+    "stylelint-config-standard"
   ],
   "rules": {
     "at-rule-empty-line-before": null,
     "value-keyword-case": ["lower", {
       "camelCaseSvgKeywords": true
-    }],
-    "scss/dollar-variable-empty-line-before": null,
-    "scss/double-slash-comment-empty-line-before": null
+    }]
   }
 }

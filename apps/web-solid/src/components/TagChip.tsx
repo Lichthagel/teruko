@@ -2,7 +2,7 @@ import type { Tag, TagCategory } from "models";
 import type { Component } from "solid-js";
 import { BadgeCheck } from "@lucide/solid";
 import { useNavigate } from "@solidjs/router";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { setTags } from "../utils/filters";
 
 const TagChip: Component<{

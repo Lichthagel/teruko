@@ -1,7 +1,7 @@
 import type { ImagesResult } from "client-graphql/snippets";
 import type { ReactEventHandler } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { Image, Images } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";

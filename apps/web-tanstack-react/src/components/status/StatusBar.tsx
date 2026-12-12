@@ -1,5 +1,5 @@
 import type { FunctionComponent } from "react";
-import styles from "client-css/m/status.module.scss";
+import styles from "client-css/m/status.module.css";
 
 const StatusBar: FunctionComponent<{ error?: boolean; fetching?: boolean }> = ({ fetching, error }) => {
   return (

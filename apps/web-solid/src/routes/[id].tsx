@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Download } from "@lucide/solid";
 import { Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createRequest } from "@urql/core";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { urqlClient } from "client-graphql";
 import { Image, Images } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";

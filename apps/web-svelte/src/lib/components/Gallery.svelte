@@ -3,7 +3,7 @@
   import type { Action } from "svelte/action";
   import { afterNavigate, disableScrollHandling } from "$app/navigation";
   import { createWindowVirtualizer } from "@tanstack/svelte-virtual";
-  import styles from "client-css/m/gallery.module.scss";
+  import styles from "client-css/m/gallery.module.css";
   import { captureGalleryAnchor, cardMeasurementsChanged, estimateCardSize, imageMeasurementsChanged, initialGeometry, isNearGalleryEnd, observeGallery, readGallery, restoreGalleryScroll } from "client-virtual";
   import { onMount, untrack } from "svelte";
   import { get } from "svelte/store";

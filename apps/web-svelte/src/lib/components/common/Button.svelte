@@ -2,7 +2,7 @@
   import type { Icon as IconType } from "@lucide/svelte";
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
-  import styles from "client-css/m/button.module.scss";
+  import styles from "client-css/m/button.module.css";
 
   const { children, icon, class: className, ...restProps }: { children?: Snippet; icon?: typeof IconType } & HTMLButtonAttributes = $props();
 </script>

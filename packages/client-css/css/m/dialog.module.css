@@ -1,11 +1,9 @@
-@use "../variables";
-
 .dialog {
   color: var(--text);
   background-color: var(--surface0);
   border: 0;
-  padding: variables.$size-3;
-  border-radius: variables.$radius;
+  padding: var(--size-3);
+  border-radius: var(--radius);
 }
 
 .dialog::backdrop {

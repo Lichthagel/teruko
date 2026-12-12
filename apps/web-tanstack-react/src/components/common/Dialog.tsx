@@ -1,5 +1,5 @@
 import type { DialogHTMLAttributes, FunctionComponent, ReactNode } from "react";
-import styles from "client-css/m/dialog.module.scss";
+import styles from "client-css/m/dialog.module.css";
 import { useEffect, useRef, useState } from "react";
 
 const Dialog: FunctionComponent<{

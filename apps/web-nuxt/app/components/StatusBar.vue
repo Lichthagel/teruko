@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import styles from "client-css/m/status.module.scss";
+import styles from "client-css/m/status.module.css";
 
 const { error, fetching } = defineProps<{
   fetching: boolean;

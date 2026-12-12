@@ -1,6 +1,6 @@
 import type { ImageExt } from "models";
 import type { Component } from "solid-js";
-import styles from "client-css/m/gallery.module.scss";
+import styles from "client-css/m/gallery.module.css";
 import { For, Show } from "solid-js";
 import { setTags } from "../../utils/filters";
 

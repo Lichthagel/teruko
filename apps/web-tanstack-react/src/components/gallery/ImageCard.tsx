@@ -1,7 +1,7 @@
 import type { ImageExt } from "models";
 import type { FunctionComponent } from "react";
 import { Link } from "@tanstack/react-router";
-import styles from "client-css/m/gallery.module.scss";
+import styles from "client-css/m/gallery.module.css";
 import { useFilters } from "#/stores/filters";
 
 const ImageCard: FunctionComponent<{ image: ImageExt; onOpen: (event: MouseEvent) => void }> = ({ image, onOpen }) => {

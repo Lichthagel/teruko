@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { LoaderCircle } from "@lucide/solid";
 import { Dynamic } from "@solidjs/web";
-import styles from "client-css/m/taginput.module.scss";
+import styles from "client-css/m/taginput.module.css";
 import { TagSuggestions } from "client-graphql/snippets";
 import { createSignal, For, Show } from "solid-js";
 import { useQuery } from "../../hooks/useQuery";

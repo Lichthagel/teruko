@@ -2,7 +2,7 @@
   import { setContextClient } from "@urql/svelte";
   import { urqlClient } from "client-graphql";
   import Nav from "#lib/components/Nav.svelte";
-  import "client-css/global.scss";
+  import "client-css/global.css";
 
   type Props = {
     children?: import("svelte").Snippet;

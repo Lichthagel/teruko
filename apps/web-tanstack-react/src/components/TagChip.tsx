@@ -1,7 +1,7 @@
 import type { Tag, TagCategory } from "models";
 import type { FC, MouseEventHandler } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { BadgeCheck } from "lucide-react";
 import { useCallback } from "react";
 import { useFilters } from "#/stores/filters";

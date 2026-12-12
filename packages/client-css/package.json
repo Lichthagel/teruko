@@ -7,21 +7,10 @@
   "author": "Lichthagel",
   "keywords": [],
   "exports": {
-    "./postcss": {
-      "types": "./dist/postcss.config.d.ts",
-      "default": "./dist/postcss.config.js"
-    },
-    "./*": "./scss/*"
+    "./*": "./css/*"
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "lint": "eslint . && stylelint '**/*.{css,scss}'",
-    "clean": "rm -rf dist"
-  },
-  "peerDependencies": {
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.47"
+    "lint": "stylelint 'css/**/*.css'"
   },
   "dependencies": {
     "@catppuccin/palette": "catalog:",
@@ -30,11 +19,7 @@
     "modern-normalize": "catalog:"
   },
   "devDependencies": {
-    "@typescript/native": "catalog:",
-    "autoprefixer": "catalog:",
-    "postcss": "catalog:",
-    "postcss-load-config": "catalog:",
     "stylelint": "catalog:",
-    "stylelint-config-standard-scss": "catalog:"
+    "stylelint-config-standard": "catalog:"
   }
 }

@@ -1,0 +1,31 @@
+.select {
+  position: relative;
+  display: inline-flex;
+  height: var(--item-height);
+  align-items: center;
+  gap: var(--gap);
+  border-radius: var(--radius);
+  background-color: var(--mantle);
+
+  &:focus-within {
+    outline: var(--pink) solid 2px;
+  }
+
+  .icon {
+    position: absolute;
+    left: var(--size-2);
+  }
+}
+
+.select select {
+  border: 0;
+  color: var(--text);
+  height: 100%;
+  width: 100%;
+  background-color: transparent;
+  padding: var(--size-2);
+}
+
+.select:has(.icon) select {
+  padding-inline-start: calc(2rem + var(--size-2));
+}

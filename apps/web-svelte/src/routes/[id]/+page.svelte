@@ -6,7 +6,7 @@
   import { page } from "$app/state";
   import { ChevronLeft, ChevronRight, Download } from "@lucide/svelte";
   import { createRequest, getContextClient, queryStore } from "@urql/svelte";
-  import styles from "client-css/m/imagepage.module.scss";
+  import styles from "client-css/m/imagepage.module.css";
   import { Image, Images } from "client-graphql/snippets";
   import { createImageNavigation } from "client-virtual";
   import { onMount } from "svelte";

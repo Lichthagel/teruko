@@ -8,7 +8,6 @@ export default defineConfig({
       ssr: true,
       start: {
         middleware: "./src/middleware.ts",
-        nodeServer: true,
       },
     }),
     fileRoutes({ httpMethods: true }),

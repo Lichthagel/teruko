@@ -2,7 +2,7 @@
 import type { ImagesResult } from "client-graphql/snippets";
 import { ChevronLeft, ChevronRight, DownloadIcon } from "@lucide/vue";
 import { createRequest, useClientHandle, useQuery } from "@urql/vue";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { Image, Images } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
 

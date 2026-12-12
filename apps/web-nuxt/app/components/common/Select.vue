@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LucideIcon } from "@lucide/vue";
-import styles from "client-css/m/select.module.scss";
+import styles from "client-css/m/select.module.css";
 
 defineProps<{
   icon?: LucideIcon;

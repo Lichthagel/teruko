@@ -1,0 +1,26 @@
+.container {
+  position: relative;
+  display: inline-flex;
+  height: var(--item-height);
+  align-items: center;
+  gap: var(--gap);
+  border-radius: var(--radius);
+  background-color: var(--mantle);
+}
+
+.container:focus-within {
+  outline: var(--pink) solid 2px;
+}
+
+.container input {
+  height: 100%;
+  width: 100%;
+  background-color: transparent;
+  border-width: 0;
+  color: var(--text);
+  padding-inline: var(--size-2);
+}
+
+.container input:focus {
+  outline: none;
+}

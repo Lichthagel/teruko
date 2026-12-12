@@ -2,7 +2,7 @@
 import type { ImageSort } from "models";
 import type { ComponentPublicInstance } from "#imports";
 import { useWindowVirtualizer } from "@tanstack/vue-virtual";
-import styles from "client-css/m/gallery.module.scss";
+import styles from "client-css/m/gallery.module.css";
 import { captureGalleryAnchor, estimateCardSize, imageMeasurementsChanged, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useImages } from "#imports";
 

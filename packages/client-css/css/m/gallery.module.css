@@ -1,5 +1,3 @@
-@use "../variables";
-
 .gallery {
   position: relative;
 }
@@ -11,9 +9,9 @@
 }
 
 .card {
-  margin-block-end: variables.$size-1;
+  margin-block-end: var(--size-1);
   background-color: var(--surface0);
-  box-shadow: 0 0 0.5rem 0.25rem var(--crust); // TODO variable
+  box-shadow: 0 0 0.5rem 0.25rem var(--crust);
 
   .image-container {
     position: relative;
@@ -28,9 +26,9 @@
       white-space: nowrap;
       background-image: linear-gradient(to bottom, transparent, var(--base));
       color: var(--text);
-      font-size: 0.875rem; // TODO font size mixin?
+      font-size: 0.875rem;
       line-height: 1.25rem;
-      padding-inline: variables.$size-1;
+      padding-inline: var(--size-1);
     }
   }
 
@@ -46,14 +44,14 @@
     }
 
     button {
-      margin: variables.$size-0;
+      margin: var(--size-0);
       display: inline-block;
       user-select: none;
       white-space: nowrap;
-      border-radius: variables.$radius;
+      border-radius: var(--radius);
       background-color: var(--subtext0);
-      padding-inline: variables.$size-1;
-      font-size: 0.875rem; // TODO font size mixin?
+      padding-inline: var(--size-1);
+      font-size: 0.875rem;
       line-height: 1.25rem;
       color: var(--inverted-text);
       border-width: 0;

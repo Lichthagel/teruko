@@ -1,6 +1,6 @@
 import type { ImageExt } from "models";
 import type { Component } from "solid-js";
-import styles from "client-css/m/gallery.module.scss";
+import styles from "client-css/m/gallery.module.css";
 import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, restoreGalleryScroll } from "client-virtual";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { useImages } from "../../hooks/useImages";

@@ -1,11 +1,7 @@
-@use "../variables";
-
-$bar-height: 4rem;
-
 .bar {
   display: flex;
   align-items: center;
-  min-height: $bar-height;
+  min-height: 4rem;
   width: 100%;
 }
 
@@ -19,16 +15,16 @@ $bar-height: 4rem;
 }
 
 .button {
-  font-size: 1.25rem; // TODO font size mixin?
+  font-size: 1.25rem;
   line-height: 1.75rem;
   display: inline-flex;
-  height: variables.$size-7;
-  min-height: variables.$size-7;
+  height: var(--size-7);
+  min-height: var(--size-7);
   cursor: pointer;
   align-items: center;
   justify-content: center;
-  border-radius: variables.$radius-2;
-  padding-inline: variables.$size-3;
+  border-radius: var(--radius-2);
+  padding-inline: var(--size-3);
   font-weight: 600;
   color: currentColor;
   text-decoration-line: none;
@@ -40,8 +36,8 @@ $bar-height: 4rem;
   }
 
   &.square {
-    height: variables.$size-7;
-    width: variables.$size-7;
+    height: var(--size-7);
+    width: var(--size-7);
     padding: 0;
   }
 }
