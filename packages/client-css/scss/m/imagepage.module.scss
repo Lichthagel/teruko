@@ -1,12 +1,17 @@
 @use "../variables";
 
+.viewer {
+  margin-inline: -(variables.$page-margin);
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .image {
-  // Center across both page margins when the image exceeds the content width.
-  justify-self: unsafe center;
   width: auto;
-  max-width: calc(100% + 2 * variables.$page-margin);
-  max-height: 100vh;
-  max-height: 100dvh;
+  max-height: 100%;
   object-fit: contain;
 }
 
