@@ -3,7 +3,7 @@ import type { GalleryAnchor, Page } from "client-virtual";
 import type { ImageSort } from "models";
 import type { CombinedError } from "urql";
 import { Images } from "client-graphql/snippets";
-import { mergeGalleryPage, readGallery, saveGallery } from "client-virtual";
+import { mergeGalleryPage, readGallery, saveGallery, saveGalleryFilters } from "client-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRequest, useClient } from "urql";
 
@@ -97,6 +97,7 @@ export const useImages = (
 
   useEffect(() => {
     initialQueryRef.current ??= newQuery;
+    saveGalleryFilters(tags, sort);
     const saved = initialQueryRef.current === newQuery
       ? readGallery<Edge>(tags, sort)
       : undefined;

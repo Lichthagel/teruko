@@ -5,6 +5,7 @@ import type { Page } from "./page.js";
 export type GalleryAnchor = { id: string; top: number };
 
 const historyKey = "terukoGallery";
+const filtersKey = "terukoGalleryFilters";
 const detailKey = "terukoDetailGallery";
 type GallerySnapshot = {
   filters: string;
@@ -14,9 +15,8 @@ type GallerySnapshot = {
   page: Page<unknown>;
   returnTo?: string;
 };
-const snapshots = new Map<number, GallerySnapshot>();
-let nextKey = 0;
-let pendingSnapshotKey: number | undefined;
+const snapshots = new Map<string, GallerySnapshot>();
+let pendingSnapshotKey: string | undefined;
 
 export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefined => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -41,9 +41,10 @@ export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly
     return;
   }
 
-  const key = window.history.state?.[historyKey] ?? ++nextKey;
+  // History survives reloads, while the snapshot map does not.
+  const key = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  snapshots.delete(window.history.state?.[historyKey]);
   window.history.replaceState({ ...window.history.state, [historyKey]: key }, "");
-  snapshots.delete(key);
   snapshots.set(key, {
     filters: JSON.stringify([tags, sort]),
     tags: [...tags],
@@ -57,16 +58,20 @@ export const saveGallery = <T>(anchor: GalleryAnchor | undefined, tags: readonly
   }
 };
 
-export const readGalleryFilters = () => {
+export const saveGalleryFilters = (tags: readonly string[], sort: ImageSort) => {
   if (typeof window === "undefined") {
     return;
   }
-  const saved = snapshots.get(window.history.state?.[historyKey]);
-  if (saved) {
-    return {
-      tags: [...saved.tags],
-      sort: saved.sort,
-    };
+  const filters = {
+    tags: [...tags],
+    sort,
+  };
+  window.history.replaceState({ ...window.history.state, [filtersKey]: filters }, "");
+};
+
+export const readGalleryFilters = (): { tags: string[]; sort: ImageSort } | undefined => {
+  if (typeof window !== "undefined") {
+    return window.history.state?.[filtersKey];
   }
 };
 
@@ -86,11 +91,11 @@ export const readGallery = <T>(tags: readonly string[], sort: string) => {
   }
 };
 
-export const getDetailGalleryKey = (): number | undefined => typeof window === "undefined"
+export const getDetailGalleryKey = (): string | undefined => typeof window === "undefined"
   ? undefined
   : window.history.state?.[detailKey] ?? pendingSnapshotKey;
 
-export const bindDetailGallery = (key: number | undefined) => {
+export const bindDetailGallery = (key: string | undefined) => {
   if (key === undefined || !snapshots.has(key)) {
     return;
   }
@@ -101,7 +106,7 @@ export const bindDetailGallery = (key: number | undefined) => {
   pendingSnapshotKey = key;
 };
 
-export const readActiveGallery = <T>(key: number | undefined) => {
+export const readActiveGallery = <T>(key: string | undefined) => {
   const snapshot = key === undefined
     ? undefined
     : snapshots.get(key);
@@ -114,7 +119,7 @@ export const readActiveGallery = <T>(key: number | undefined) => {
     : undefined;
 };
 
-export const updateActiveGallery = <T>(key: number | undefined, page: Page<T>, returnTo?: string | number) => {
+export const updateActiveGallery = <T>(key: string | undefined, page: Page<T>, returnTo?: string | number) => {
   const snapshot = key === undefined
     ? undefined
     : snapshots.get(key);

@@ -7,7 +7,7 @@ import {
   useClientHandle,
 } from "@urql/vue";
 import { Images } from "client-graphql/snippets";
-import { mergeGalleryPage, readGallery, saveGallery } from "client-virtual";
+import { mergeGalleryPage, readGallery, saveGallery, saveGalleryFilters } from "client-virtual";
 
 const getRequest = (
   tags: readonly string[],
@@ -129,6 +129,7 @@ export const useImages = (
   watch(stale, resetTimeout);
 
   watch([tags, sort], () => {
+    saveGalleryFilters(tags.value, sort.value);
     filtersChanged = true;
     newQuery();
   }, { immediate: !saved });

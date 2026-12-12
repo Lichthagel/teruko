@@ -51,19 +51,21 @@ export default () => {
   );
   const [progress, setProgress] = createSignal(navigation.getSnapshot());
   const navigationState = createMemo(() => navigation.getState(progress()));
-  const unsubscribe = typeof window !== "undefined"
-    ? navigation.subscribe(() => setProgress(navigation.getSnapshot()))
-    : undefined;
   if (typeof window !== "undefined") {
+    // Solid pushes the detail history entry at the end of the render flush.
+    let unsubscribe: (() => void) | undefined;
+    const frame = requestAnimationFrame(() => {
+      unsubscribe = navigation.subscribe(() => setProgress(navigation.getSnapshot()));
+      setProgress(navigation.getSnapshot());
+    });
     window.addEventListener("keydown", navigation.keydown);
-  }
-  onCleanup(() => {
-    if (typeof window !== "undefined") {
+    onCleanup(() => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("keydown", navigation.keydown);
-    }
-    unsubscribe?.();
-    navigation.dispose();
-  });
+      unsubscribe?.();
+      navigation.dispose();
+    });
+  }
 
   const result = useQuery(Image, () => {
     const id = Number(params.id);

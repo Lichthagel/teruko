@@ -295,8 +295,11 @@ test.describe("image detail", () => {
     await next.click();
     await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
     const detailUrl = page.url();
-    await page.locator("button:has(span)").first().click();
+    const tag = page.locator("button:has(span)").first();
+    const slug = (await tag.textContent())!.trim();
+    await tag.click();
     await expect(gallery.locator("[data-index]").first()).toBeVisible();
+    const filteredFirst = await cards.first().getAttribute("href");
     await page.goBack();
     await expect(page).toHaveURL(detailUrl);
     await expect(next).toBeVisible();
@@ -306,6 +309,37 @@ test.describe("image detail", () => {
     const restored = gallery.locator("[data-index='2']");
     await expect(restored).toHaveAttribute("data-image-id", target!.slice(1));
     await expect(restored).toBeInViewport();
+
+    await page.goForward();
+    await expect(page).toHaveURL(target!);
+    await expect(next).toBeVisible();
+    await page.goForward();
+    await expect(cards.first()).toHaveAttribute("href", filteredFirst!);
+    await expect(page.getByText(slug, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test("does not reuse a pre-reload gallery snapshot for a different gallery", async ({ page }) => {
+    await page.goto("/");
+    const first = page.locator("[data-gallery] [data-index='0'] a:has(img)");
+    const original = await first.getAttribute("href");
+    await first.click();
+    const tag = page.locator("button:has(span)").first();
+    await expect(tag).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state.terukoDetailGallery)).toBeTruthy();
+    const originalKey = await page.evaluate(() => history.state.terukoDetailGallery);
+    await page.reload();
+    await tag.click();
+    await first.click();
+    await expect(tag).toBeVisible();
+    await page.goBack();
+    await expect(first).toBeVisible();
+    expect(await page.evaluate(() => history.state.terukoGallery)).not.toBe(originalKey);
+    await page.goBack();
+    await expect(page).toHaveURL(original!);
+    await expect(tag).toBeVisible();
+    await expect(page.locator("[data-side-control]")).toHaveCount(0);
+    await page.goBack();
+    await expect(first).toHaveAttribute("href", original!);
   });
 
   test("keeps focus on the next chevron for repeated Enter presses", async ({ page }) => {

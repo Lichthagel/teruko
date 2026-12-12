@@ -5,7 +5,7 @@ import type { ImageSort } from "models";
 import { browser } from "$app/env";
 import { createRequest, getContextClient } from "@urql/svelte";
 import { Images } from "client-graphql/snippets";
-import { mergeGalleryPage, readGallery, saveGallery } from "client-virtual";
+import { mergeGalleryPage, readGallery, saveGallery, saveGalleryFilters } from "client-virtual";
 
 const getRequest = (
   tags: readonly string[],
@@ -125,6 +125,7 @@ export const useImages = (
   $effect(() => {
     const currentTags = tags();
     const currentSort = sort();
+    saveGalleryFilters(currentTags, currentSort);
     const saved = mounted
       ? undefined
       : readGallery<ImagesResult["images"]["edges"][number]>(currentTags, currentSort);
