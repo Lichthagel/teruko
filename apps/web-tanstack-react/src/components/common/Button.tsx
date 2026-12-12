@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, FunctionComponent, ReactNode } from "react";
-import styles from "client-css/m/button.module.scss";
+import styles from "client-css/m/button.module.css";
 
 export type ButtonProps = {
   children?: ReactNode;

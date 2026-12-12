@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { Download } from "@lucide/solid";
 import { Title } from "@solidjs/meta";
 import { useParams } from "@solidjs/router";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { Image } from "client-graphql/snippets";
 import { createMemo, For, Match, Show, Switch } from "solid-js";
 import TagChip from "../components/TagChip";
@@ -41,14 +41,16 @@ export default () => {
         <Match when={image()}>
           {image => (
             <div>
-              <img
-                alt={image().title ?? image().filename}
-                class={styles.image}
-                height={image().height}
-                onLoad={scroll}
-                src={`/img/${image().filename}`}
-                width={image().width}
-              />
+              <div class={styles.viewer}>
+                <img
+                  alt={image().title ?? image().filename}
+                  class={styles.image}
+                  height={image().height}
+                  onLoad={scroll}
+                  src={`/img/${image().filename}`}
+                  width={image().width}
+                />
+              </div>
 
               <div class="container">
                 <div class={styles["meta-container"]}>

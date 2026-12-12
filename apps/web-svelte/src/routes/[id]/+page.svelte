@@ -4,7 +4,7 @@
   import { page } from "$app/state";
   import { Download } from "@lucide/svelte";
   import { getContextClient, queryStore } from "@urql/svelte";
-  import styles from "client-css/m/imagepage.module.scss";
+  import styles from "client-css/m/imagepage.module.css";
   import { Image } from "client-graphql/snippets";
   import ErrorMessage from "#lib/components/status/ErrorMessage.svelte";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
@@ -40,14 +40,16 @@
 
 {#if image}
   <div>
-    <img
-      alt={image.title ?? image.filename}
-      class={styles.image}
-      height={image.height}
-      onload={scroll}
-      src={`/img/${image.filename}`}
-      width={image.width}
-    />
+    <div class={styles.viewer}>
+      <img
+        alt={image.title ?? image.filename}
+        class={styles.image}
+        height={image.height}
+        onload={scroll}
+        src={`/img/${image.filename}`}
+        width={image.width}
+      />
+    </div>
 
     <div class="container">
       <div class={styles["meta-container"]}>

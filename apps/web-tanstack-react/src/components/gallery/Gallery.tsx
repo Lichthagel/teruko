@@ -1,7 +1,7 @@
 import type { ImageSort } from "models";
 import type { FunctionComponent } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import styles from "client-css/m/gallery.module.scss";
+import styles from "client-css/m/gallery.module.css";
 import { captureGalleryAnchor, estimateCardSize, imageMeasurementsChanged, initialGeometry, isNearGalleryEnd, observeGallery, restoreGalleryScroll } from "client-virtual";
 import { useEffect, useRef, useState } from "react";
 import { useImages } from "#/hooks/useImages";

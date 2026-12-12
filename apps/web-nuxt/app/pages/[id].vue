@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DownloadIcon } from "@lucide/vue";
 import { useQuery } from "@urql/vue";
-import styles from "client-css/m/imagepage.module.scss";
+import styles from "client-css/m/imagepage.module.css";
 import { Image } from "client-graphql/snippets";
 
 const route = useRoute();
@@ -48,11 +48,15 @@ useHead({
     <div
       v-if="data && data.image"
     >
-      <img
-        :class="styles.image"
-        :src="`/img/${data.image.filename}`"
-        @load="scroll"
-      >
+      <div :class="styles.viewer">
+        <img
+          :class="styles.image"
+          :height="data.image.height"
+          :src="`/img/${data.image.filename}`"
+          :width="data.image.width"
+          @load="scroll"
+        >
+      </div>
 
       <div class="container">
         <div :class="styles['meta-container']">

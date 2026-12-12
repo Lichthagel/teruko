@@ -1,5 +1,5 @@
 import { ListX, Search } from "@lucide/solid";
-import styles from "client-css/m/filters.module.scss";
+import styles from "client-css/m/filters.module.css";
 import { For, Show } from "solid-js";
 import { setTags, tags } from "../../utils/filters";
 import TagInput from "../common/TagInput";

@@ -2,6 +2,37 @@ import { expect, test } from "@playwright/test";
 import { seededImage } from "./fixtures";
 
 test.describe("image detail", () => {
+  test("reserves the fitted portrait size before the image loads", async ({ page }) => {
+    // Seed image 5 is 800 x 1200.
+    const src = "/img/img_005.jpg";
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(src, async (route) => {
+      await pending;
+      await route.continue();
+    });
+    await page.goto("/5", { waitUntil: "domcontentloaded" });
+    const image = page.locator(`img[src="${src}"]`);
+    try {
+      for (const [width, height, boxWidth, boxHeight] of [
+        [1000, 1400, 800, 1200],
+        [1000, 900, 800, 900],
+        [414, 846, 414, 621],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(image).toHaveCSS("width", `${boxWidth}px`);
+        await expect(image).toHaveCSS("height", `${boxHeight}px`);
+        await expect(image.locator("..")).toHaveCSS("height", `${boxHeight}px`);
+      }
+    } finally {
+      release();
+    }
+    await image.evaluate(element => (element as HTMLImageElement).decode());
+    await expect(image.locator("..")).toHaveCSS("height", "621px");
+  });
+
   test("renders image metadata and download links", async ({ page }) => {
     await page.goto(`/${seededImage.id}`);
 

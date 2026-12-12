@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import styles from "client-css/m/dialog.module.scss";
+import styles from "client-css/m/dialog.module.css";
 
 const { class: className } = defineProps<{ class?: string }>();
 const open = defineModel("open", {

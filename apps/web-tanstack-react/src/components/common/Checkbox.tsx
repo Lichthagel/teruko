@@ -1,5 +1,5 @@
 import type { FunctionComponent } from "react";
-import styles from "client-css/m/checkbox.module.scss";
+import styles from "client-css/m/checkbox.module.css";
 
 const Checkbox: FunctionComponent<{
   checked: boolean;

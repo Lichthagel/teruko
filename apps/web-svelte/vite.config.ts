@@ -19,6 +19,5 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ["@urql/svelte"],
   },
-  css: { postcss: "client-css/postcss" },
   server: { host: "0.0.0.0" },
 });

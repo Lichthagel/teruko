@@ -1,0 +1,78 @@
+.search-container {
+  position: relative;
+  display: inline-flex;
+  height: var(--item-height);
+  align-items: center;
+  gap: var(--gap);
+  border-radius: var(--radius);
+  background-color: var(--mantle);
+  padding-inline: var(--size-2);
+}
+
+.search-container:focus-within {
+  outline: var(--pink) solid 2px;
+}
+
+.search-container input {
+  height: 100%;
+  background-color: transparent;
+  border-width: 0;
+  color: var(--text);
+}
+
+.search-container input:focus {
+  outline: none;
+}
+
+.suggestions-loading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--surface0);
+  padding: var(--size-1);
+
+  .icon {
+    height: var(--size-7);
+    width: var(--size-7);
+    animation: spin 2s linear infinite;
+  }
+}
+
+.suggestions-container {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  display: block;
+  background-color: var(--surface0);
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius);
+}
+
+.suggestions-container li {
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: inherit;
+  padding: var(--size-1);
+  line-height: var(--size-4);
+}
+
+.suggestions-container li.active {
+  background-color: var(--pink);
+  color: var(--inverted-text);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import styles from "client-css/m/tag.module.scss";
+import styles from "client-css/m/tag.module.css";
 import Dialog from "../common/Dialog.vue";
 import TagEditSection from "./TagEditSection.vue";
 

@@ -1,5 +1,5 @@
 import type { FunctionComponent, HTMLAttributes } from "react";
-import styles from "client-css/m/loader.module.scss";
+import styles from "client-css/m/loader.module.css";
 
 const SkeletonLoader: FunctionComponent<HTMLAttributes<HTMLDivElement>> = ({ ...restProps }) => {
   return (

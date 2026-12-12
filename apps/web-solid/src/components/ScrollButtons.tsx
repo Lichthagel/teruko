@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp } from "@lucide/solid";
-import styles from "client-css/m/scrollbuttons.module.scss";
+import styles from "client-css/m/scrollbuttons.module.css";
 import { createEffect, createSignal } from "solid-js";
 
 const ScrollButtons = () => {

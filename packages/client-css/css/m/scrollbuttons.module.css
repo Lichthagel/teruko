@@ -1,20 +1,18 @@
-@use "../variables";
-
 .buttons {
   position: fixed;
-  bottom: variables.$size-2;
-  right: variables.$size-2;
+  bottom: var(--size-2);
+  right: var(--size-2);
   z-index: 10;
   background-color: var(--mantle);
-  border-radius: variables.$radius;
+  border-radius: var(--radius);
 
   button {
-    height: variables.$size-6;
-    width: variables.$size-6;
+    height: var(--size-6);
+    width: var(--size-6);
     padding: 0;
     background-color: transparent;
     border-width: 0;
-    border-radius: variables.$radius;
+    border-radius: var(--radius);
     color: inherit;
     transition: background-color 0.2s;
 

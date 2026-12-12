@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Save } from "@lucide/vue";
 import { useMutation, useQuery } from "@urql/vue";
-import styles from "client-css/m/tag.module.scss";
+import styles from "client-css/m/tag.module.css";
 import { TagEdit, UpdateTag } from "client-graphql/snippets";
 import Button from "../common/Button.vue";
 import Checkbox from "../common/Checkbox.vue";

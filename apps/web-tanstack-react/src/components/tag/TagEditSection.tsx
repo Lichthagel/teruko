@@ -1,5 +1,5 @@
 import type { FunctionComponent } from "react";
-import styles from "client-css/m/tag.module.scss";
+import styles from "client-css/m/tag.module.css";
 import { TagEdit, UpdateTag } from "client-graphql/snippets";
 import { Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
