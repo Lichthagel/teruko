@@ -1,14 +1,12 @@
-@use "../variables";
-
 .search-container {
   position: relative;
   display: inline-flex;
-  height: variables.$item-height;
+  height: var(--item-height);
   align-items: center;
-  gap: variables.$gap;
-  border-radius: variables.$radius;
+  gap: var(--gap);
+  border-radius: var(--radius);
   background-color: var(--mantle);
-  padding-inline: variables.$size-2;
+  padding-inline: var(--size-2);
 
   &:focus-within {
     outline: var(--pink) solid 2px;
@@ -36,18 +34,12 @@
   justify-content: center;
   align-items: center;
   background-color: var(--surface0);
-  padding: variables.$size-1;
+  padding: var(--size-1);
 
   .icon {
-    height: variables.$size-7;
-    width: variables.$size-7;
+    height: var(--size-7);
+    width: var(--size-7);
     animation: spin 2s linear infinite;
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
   }
 }
 
@@ -61,7 +53,7 @@
   background-color: var(--surface0);
   margin: 0;
   padding: 0;
-  border-radius: variables.$radius;
+  border-radius: var(--radius);
 
   li {
     cursor: pointer;
@@ -69,12 +61,18 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     border-radius: inherit;
-    padding: variables.$size-1;
-    line-height: variables.$size-4;
+    padding: var(--size-1);
+    line-height: var(--size-4);
 
     &.active {
       background-color: var(--pink);
       color: var(--inverted-text);
     }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }

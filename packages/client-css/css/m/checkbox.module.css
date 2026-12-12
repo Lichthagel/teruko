@@ -1,13 +1,11 @@
-@use "../variables";
-
 .checkbox {
-  height: variables.$item-height;
+  height: var(--item-height);
   display: inline-flex;
   align-items: center;
-  gap: variables.$size-2;
-  padding-inline: variables.$size-2;
+  gap: var(--size-2);
+  padding-inline: var(--size-2);
   background-color: var(--mantle);
-  border-radius: variables.$radius;
+  border-radius: var(--radius);
 
   input[type="checkbox"] {
     position: absolute;
@@ -16,10 +14,10 @@
 
   .checkmark {
     display: inline-block;
-    width: variables.$size-4;
-    height: variables.$size-4;
+    width: var(--size-4);
+    height: var(--size-4);
     border: 2px solid var(--text);
-    border-radius: variables.$radius;
+    border-radius: var(--radius);
     transition: background-color .5s;
   }
 

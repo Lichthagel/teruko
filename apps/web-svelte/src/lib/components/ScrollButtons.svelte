@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ChevronDown, ChevronUp } from "@lucide/svelte";
-  import styles from "client-css/m/scrollbuttons.module.scss";
+  import styles from "client-css/m/scrollbuttons.module.css";
 
   let showToTop = $state(false);
   let showToBottom = $state(false);

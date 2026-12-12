@@ -1,5 +1,5 @@
 <script lang="ts">
-  import styles from "client-css/m/tag.module.scss";
+  import styles from "client-css/m/tag.module.css";
   import { filters } from "#lib/filters.svelte.js";
   import Dialog from "../common/Dialog.svelte";
   import TagEditSection from "./TagEditSection.svelte";

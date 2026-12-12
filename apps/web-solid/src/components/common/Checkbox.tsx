@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import styles from "client-css/m/checkbox.module.scss";
+import styles from "client-css/m/checkbox.module.css";
 
 const Checkbox: Component<{
   checked: boolean;

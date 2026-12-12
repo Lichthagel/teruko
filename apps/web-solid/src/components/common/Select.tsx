@@ -2,7 +2,7 @@ import type { LucideIcon } from "@lucide/solid";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { Dynamic } from "@solidjs/web";
-import styles from "client-css/m/select.module.scss";
+import styles from "client-css/m/select.module.css";
 import { For, Show } from "solid-js";
 
 const Select: Component<{

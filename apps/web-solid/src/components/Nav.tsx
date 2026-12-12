@@ -1,5 +1,5 @@
 import { Plus } from "@lucide/solid";
-import styles from "client-css/m/nav.module.scss";
+import styles from "client-css/m/nav.module.css";
 
 const Nav = () => {
   return (

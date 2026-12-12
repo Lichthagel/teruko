@@ -11,12 +11,12 @@
       "types": "./dist/postcss.config.d.ts",
       "default": "./dist/postcss.config.js"
     },
-    "./*": "./scss/*"
+    "./*": "./css/*"
   },
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "lint": "eslint . && stylelint '**/*.{css,scss}'",
+    "lint": "eslint . && stylelint '**/*.css'",
     "clean": "rm -rf dist"
   },
   "peerDependencies": {
@@ -35,6 +35,6 @@
     "postcss": "catalog:",
     "postcss-load-config": "catalog:",
     "stylelint": "catalog:",
-    "stylelint-config-standard-scss": "catalog:"
+    "stylelint-config-standard": "catalog:"
   }
 }

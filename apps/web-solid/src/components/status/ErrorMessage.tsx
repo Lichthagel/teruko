@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
 import { House } from "@lucide/solid";
-import styles from "client-css/m/error.module.scss";
+import styles from "client-css/m/error.module.css";
 import { Show } from "solid-js";
 
 const ErrorMessage: Component<{

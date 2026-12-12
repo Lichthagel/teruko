@@ -1,5 +1,5 @@
 <script>
-import "client-css/global.scss";
+import "client-css/global.css";
 </script>
 
 <template>

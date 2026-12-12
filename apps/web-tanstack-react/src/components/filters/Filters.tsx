@@ -1,5 +1,5 @@
 import type { MouseEventHandler } from "react";
-import styles from "client-css/m/filters.module.scss";
+import styles from "client-css/m/filters.module.css";
 import { ListX, Search } from "lucide-react";
 import { useCallback } from "react";
 import { useFilters } from "#/stores/filters";

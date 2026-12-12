@@ -1,12 +1,10 @@
-@use "../variables";
-
 .select {
   position: relative;
   display: inline-flex;
-  height: variables.$item-height;
+  height: var(--item-height);
   align-items: center;
-  gap: variables.$gap;
-  border-radius: variables.$radius;
+  gap: var(--gap);
+  border-radius: var(--radius);
   background-color: var(--mantle);
 
   &:focus-within {
@@ -15,7 +13,7 @@
 
   .icon {
     position: absolute;
-    left: variables.$size-2;
+    left: var(--size-2);
   }
 
   select {
@@ -24,10 +22,10 @@
     height: 100%;
     width: 100%;
     background-color: transparent;
-    padding: variables.$size-2;
+    padding: var(--size-2);
   }
 
   &:has(.icon) select {
-    padding-inline-start: (2rem + variables.$size-2);
+    padding-inline-start: calc(2rem + var(--size-2));
   }
 }

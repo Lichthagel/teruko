@@ -1,12 +1,10 @@
-@use "../variables";
-
 .container {
   position: relative;
   display: inline-flex;
-  height: variables.$item-height;
+  height: var(--item-height);
   align-items: center;
-  gap: variables.$gap;
-  border-radius: variables.$radius;
+  gap: var(--gap);
+  border-radius: var(--radius);
   background-color: var(--mantle);
 
   &:focus-within {
@@ -19,7 +17,7 @@
     background-color: transparent;
     border-width: 0;
     color: var(--text);
-    padding-inline: variables.$size-2;
+    padding-inline: var(--size-2);
 
     &:focus {
       outline: none;
