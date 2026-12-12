@@ -26,8 +26,7 @@ test.describe("image detail", () => {
         await expect(image).toHaveCSS("height", `${boxHeight}px`);
         await expect(image.locator("..")).toHaveCSS("height", `${boxHeight}px`);
       }
-    }
-    finally {
+    } finally {
       release();
     }
     await image.evaluate(element => (element as HTMLImageElement).decode());
