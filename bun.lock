@@ -76,10 +76,10 @@
         "sharp": "catalog:",
       },
       "devDependencies": {
-        "@iconify-json/lucide": "catalog:",
         "@svgr/core": "catalog:",
         "@svgr/plugin-jsx": "catalog:",
         "bun-types": "catalog:",
+        "lucide-static": "catalog:",
         "tsconfig": "workspace:*",
         "typescript": "catalog:",
         "unplugin-icons": "catalog:",
@@ -351,7 +351,6 @@
     "@fontsource-variable/gabarito": "^5.2.8",
     "@fontsource-variable/noto-sans-jp": "^5.2.10",
     "@graphql-yoga/plugin-apq": "^4.0.0",
-    "@iconify-json/lucide": "^1.2.166",
     "@libsql/client": "^0.18.0",
     "@lucide/solid": "^1.85.0",
     "@lucide/svelte": "^1.8.0",
@@ -409,6 +408,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.0.0",
     "lucide-react": "^1.8.0",
+    "lucide-static": "1.90.0",
     "modern-normalize": "^3.0.1",
     "nitro": "3.0.260311-beta",
     "nuxt": "^4.4.2",
@@ -714,8 +714,6 @@
     "@humanwhocodes/module-importer": ["@humanwhocodes/module-importer@1.0.1", "", {}, "sha512-bxveV4V8v5Yb4ncFTT3rPSgZBOpCkjfK0y4oVVVJwIuDVBRMDXrPyXRL988i5ap9m9bnyEEjWfm5WkBmtffLfA=="],
 
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
-
-    "@iconify-json/lucide": ["@iconify-json/lucide@1.2.166", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-PTGV6/FqmU+9aNHZJpsSnoNqFgOa65B3q2M4zdjWMyoVKi0FhxPev268OeK2jpWDLYM2cfdxIEsAVBYRDIt6Qg=="],
 
     "@iconify/types": ["@iconify/types@2.0.0", "", {}, "sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg=="],
 
@@ -2226,6 +2224,8 @@
     "lru-cache": ["lru-cache@10.4.3", "", {}, "sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ=="],
 
     "lucide-react": ["lucide-react@1.90.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-XI8n7p0/a/mayznuOyYTGudRESzIJcjJfQkZw7/leue3gAjr7wQYcSNnrI1ZY05avg9c1mbyOm+JobTKmfq5nw=="],
+
+    "lucide-static": ["lucide-static@1.90.0", "", {}, "sha512-GTh4j6E/Cz8FQzR20fUh7kQ6IwZ2rGE9hxCYdFhgxUdxSyeOoPqLrcQWNeFqNLUpYXulNhtuWZn3U365bho1ig=="],
 
     "magic-regexp": ["magic-regexp@0.11.3", "", { "dependencies": { "magic-string": "^1.1.0", "regexp-tree": "^0.1.27", "type-level-regexp": "~0.1.17", "unplugin": "^3.3.0" }, "peerDependencies": { "@babel/parser": "^7.28.0" }, "optionalPeers": ["@babel/parser"] }, "sha512-TH4TARp4mhXXG54LyDZjxeDQhSD7/j4pyL4ES5GSqpWvr+2MTrqcSg1Io5+LN3uOIyQgZKIGAsgMASbBIrR2SQ=="],
 
