@@ -52,7 +52,9 @@ const Gallery: Component = () => {
     fetching(),
   ] as const, ([current, loading]) => {
     if (!loading && isNearGalleryEnd(current.items.at(-1)?.index, current.images.length, current.columns)) {
-      fetchMore();
+      // Start the request outside the effect that observes its loading state.
+      const frame = requestAnimationFrame(fetchMore);
+      return () => cancelAnimationFrame(frame);
     }
   });
 
