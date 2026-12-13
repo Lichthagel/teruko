@@ -154,4 +154,4 @@
   <ErrorMessage title="Not Found" />
 {/if}
 
-<StatusBar error={!!$result.error} fetching={$result.fetching} />
+<StatusBar error={!!$result.error} fetching={$result.fetching || navigationState.loading} />

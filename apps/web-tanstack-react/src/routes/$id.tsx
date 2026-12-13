@@ -1,19 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import styles from "client-css/m/imagepage.module.css";
 import { Image, loadNextImages } from "client-graphql/snippets";
 import { createImageNavigation, detailImageLoaded } from "client-virtual";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useClient, useQuery } from "urql";
+import StatusBar from "#/components/status/StatusBar";
 import TagChip from "#/components/TagChip";
 
 const ImagePage = () => {
   const { id } = Route.useParams();
-  const navigate = Route.useNavigate();
+  const router = useRouter();
   const client = useClient();
   const navigation = useMemo(() => createImageNavigation(
-    () => Number(id),
-    id => navigate({
+    () => Number(router.state.matches.find(match => match.routeId === Route.id)?.params.id),
+    id => router.navigate({
       to: "/$id",
       replace: true,
       resetScroll: false,
@@ -22,7 +23,7 @@ const ImagePage = () => {
       },
     }),
     loadNextImages(client),
-  ), [client, id, navigate]);
+  ), [client, router]);
   const progress = useSyncExternalStore(navigation.subscribe, navigation.getSnapshot, navigation.getSnapshot);
   const navigationState = navigation.getState(progress);
 
@@ -44,7 +45,12 @@ const ImagePage = () => {
   }, [navigation]);
 
   if (!image) {
-    return "missing";
+    return (
+      <>
+        missing
+        <StatusBar fetching={navigationState.loading} />
+      </>
+    );
   }
 
   return (
@@ -129,6 +135,7 @@ const ImagePage = () => {
           })}
         </div>
       </div>
+      <StatusBar fetching={navigationState.loading} />
     </div>
   );
 };

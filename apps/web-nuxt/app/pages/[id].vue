@@ -169,7 +169,7 @@ useHead({
 
     <StatusBar
       :error="!!error"
-      :fetching="fetching || stale"
+      :fetching="fetching || stale || navigationState.loading"
     />
   </div>
 </template>

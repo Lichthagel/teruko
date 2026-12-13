@@ -250,6 +250,7 @@ test.describe("image detail", () => {
         void transition.ready.then(() => {
           const fades = document.getAnimations().filter(animation => animation instanceof CSSAnimation
             && animation.effect instanceof KeyframeEffect
+            && animation.effect.getTiming().iterations === 1
             && animation.effect.getKeyframes().some(frame => frame.opacity !== undefined));
           document.documentElement.dataset.imageFades = String(fades.length);
         }, (error: Error) => {
@@ -273,6 +274,43 @@ test.describe("image detail", () => {
     await expect(page).toHaveURL(target!);
     await expect(page.locator("html")).toHaveAttribute("data-image-fades", "2");
     await expect.poll(distanceFromCenter).toBeLessThan(2);
+  });
+
+  test("shows loading and preserves queued navigation during a decode", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("web-tanstack-react-"), "Regression for the React navigation controller");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.goto("/");
+    test.skip(!await page.evaluate(() => typeof document.startViewTransition === "function"), "View Transitions API unavailable");
+    await page.evaluate(() => {
+      const decode = HTMLImageElement.prototype.decode;
+      const ready = new Promise<void>((resolve) => {
+        document.addEventListener("release-test-decode", () => resolve(), { once: true });
+      });
+      HTMLImageElement.prototype.decode = async function () {
+        if (!this.isConnected) {
+          await ready;
+        }
+        await decode.call(this);
+      };
+    });
+
+    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+    const first = await cards.first().getAttribute("href");
+    const third = await cards.nth(2).getAttribute("href");
+    await cards.first().click();
+    await expect(page.locator("button[data-side-control='next']")).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    const loadingBar = page.locator("div[class*='_bar_'][class*='_busy_']");
+    await expect(loadingBar).toBeVisible();
+    await expect(page).toHaveURL(first!);
+    await page.keyboard.press("ArrowRight");
+    await page.evaluate(() => document.dispatchEvent(new Event("release-test-decode")));
+    await expect(page).toHaveURL(third!);
+    await expect(loadingBar).toHaveCount(0);
   });
 
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {

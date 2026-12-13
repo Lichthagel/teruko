@@ -6,6 +6,7 @@ import { urqlClient } from "client-graphql";
 import { Image, loadNextImages } from "client-graphql/snippets";
 import { createImageNavigation, detailImageLoaded } from "client-virtual";
 import { createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
+import { StatusBar } from "../components/status/StatusBar";
 import TagChip from "../components/TagChip";
 import { useQuery } from "../hooks/useQuery";
 
@@ -152,6 +153,7 @@ export default () => {
           )}
         </Match>
       </Switch>
+      <StatusBar fetching={navigationState().loading} />
     </>
   );
 };
