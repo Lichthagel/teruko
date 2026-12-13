@@ -1,5 +1,5 @@
 import type { QRL } from "@qwik.dev/core";
-import type { TagEditResult, TagResult } from "client-graphql/snippets";
+import type { TagEditResult, TagResult, UpdateTagResult } from "client-graphql/snippets";
 import { component$, useSignal, useVisibleTask$ } from "@qwik.dev/core";
 import button from "client-css/m/button.module.css";
 import dialogStyles from "client-css/m/dialog.module.css";
@@ -16,8 +16,8 @@ import X from "~icons/lucide/x";
 export const TagFilter = component$<{
   slug: string;
   onRemove$: QRL<() => void>;
-  onRename$: QRL<(newSlug: string) => void>;
-}>(({ slug, onRemove$, onRename$ }) => {
+  onUpdate$: QRL<(tag: UpdateTagResult["updateTag"]) => void>;
+}>(({ slug, onRemove$, onUpdate$ }) => {
   const dialog = useSignal<HTMLDialogElement>();
   const data = useSignal<TagEditResult>();
   const error = useSignal("");
@@ -71,8 +71,7 @@ export const TagFilter = component$<{
             error.value = result.error?.message ?? "";
             if (result.data?.updateTag) {
               dialog.value?.close();
-              if (result.data.updateTag.slug !== slug)
-                await onRename$(result.data.updateTag.slug);
+              await onUpdate$(result.data.updateTag);
             }
           }}
         >

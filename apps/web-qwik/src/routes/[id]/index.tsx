@@ -14,10 +14,11 @@ import BadgeCheck from "~icons/lucide/badge-check";
 import ChevronLeft from "~icons/lucide/chevron-left";
 import ChevronRight from "~icons/lucide/chevron-right";
 import Download from "~icons/lucide/download";
+import { parseImageId } from "../../image-id";
 
 export const useImage = routeLoader$(async ({ params, status }) => {
-  const id = Number(params.id);
-  if (Number.isSafeInteger(id) && id > 0 && id <= 2147483647) {
+  const id = parseImageId(params.id);
+  if (id !== undefined) {
     const result = await execute({
       schema,
       document: Image,

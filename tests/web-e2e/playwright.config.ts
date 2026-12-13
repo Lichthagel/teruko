@@ -1,28 +1,7 @@
 import process from "node:process";
 import { defineConfig, devices } from "@playwright/test";
 
-const apps = [
-  {
-    name: "web-nuxt",
-    port: 3100,
-  },
-  {
-    name: "web-solid",
-    port: 3101,
-  },
-  {
-    name: "web-svelte",
-    port: 3102,
-  },
-  {
-    name: "web-tanstack-react",
-    port: 3103,
-  },
-  {
-    name: "web-qwik",
-    port: 3104,
-  },
-] as const;
+import { apps } from "./apps";
 
 const browsers = [
   { name: "chromium", device: devices["Desktop Chrome"] },

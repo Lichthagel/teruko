@@ -1,5 +1,5 @@
 import type { NoSerialize } from "@qwik.dev/core";
-import type { ImagesResult, TagSuggestionsResult } from "client-graphql/snippets";
+import type { ImagesResult, UpdateTagResult } from "client-graphql/snippets";
 import type { Page } from "client-virtual";
 import type { ImageExt, ImageSort } from "models";
 import { $, component$, noSerialize, useSignal, useStore, useVisibleTask$ } from "@qwik.dev/core";
@@ -10,20 +10,46 @@ import filters from "client-css/m/filters.module.css";
 import styles from "client-css/m/gallery.module.css";
 import selectStyles from "client-css/m/select.module.css";
 import status from "client-css/m/status.module.css";
-import search from "client-css/m/taginput.module.css";
 import { urqlClient } from "client-graphql";
-import { Images, TagSuggestions } from "client-graphql/snippets";
+import { loadNextImages } from "client-graphql/snippets";
 import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, mergeGalleryPage, readGallery, readGalleryFilters, restoreGalleryScroll, saveGallery, saveGalleryFilters } from "client-virtual";
 import ArrowDownNarrowWide from "~icons/lucide/arrow-down-narrow-wide";
 import ListX from "~icons/lucide/list-x";
 
-import LoaderCircle from "~icons/lucide/loader-circle";
-import Search from "~icons/lucide/search";
 import { ScrollButtons } from "../scroll-buttons";
 import { TagFilter } from "../tag-editor";
+import { TagSearch } from "../tag-search";
 import galleryErrorStyles from "./gallery-error.module.css";
 
 type Edge = ImagesResult["images"]["edges"][number];
+type UpdatedTag = UpdateTagResult["updateTag"];
+
+const loadGalleryPage = loadNextImages(urqlClient, "network-only");
+
+const applyTagEdits = (edges: Edge[], edits: Record<string, UpdatedTag>) => edges.map(edge => ({
+  ...edge,
+  node: {
+    ...edge.node,
+    tags: edge.node.tags?.map((tag) => {
+      const edit = Object.hasOwn(edits, tag.slug)
+        ? edits[tag.slug]
+        : undefined;
+      return edit
+        ? {
+            ...tag,
+            slug: edit.slug,
+            approved: edit.approved,
+            category: edit.category
+              ? {
+                  ...tag.category,
+                  ...edit.category,
+                }
+              : null,
+          }
+        : tag;
+    }),
+  },
+}));
 
 export const head = { title: "てる子" };
 
@@ -40,20 +66,13 @@ export default component$(() => {
     error: "",
   });
   const page = useSignal<Page<Edge>>({ edges: [], hasNextPage: false });
-  const query = useSignal("");
-  const suggestions = useSignal<TagSuggestionsResult["tagSuggestions"]>([]);
-  const activeSuggestion = useSignal(0);
-  const searchLoading = useSignal(false);
-  const restoredPage = useSignal(0);
+  const restoreRequestCount = useSignal(0);
   const retry = useSignal<NoSerialize<() => Promise<void>>>();
+  const tagEdits = useSignal<Record<string, UpdatedTag>>({});
   const addTag = $((slug: string) => {
     slug = slug.trim();
     if (slug && !state.tags.includes(slug))
       state.tags = [...state.tags, slug];
-    query.value = "";
-    suggestions.value = [];
-    searchLoading.value = false;
-    activeSuggestion.value = 0;
   });
 
   useVisibleTask$(({ cleanup }) => {
@@ -74,12 +93,12 @@ export default component$(() => {
     cleanup(instance.mount(element.value!));
     const restoreCachedPage = (event: PageTransitionEvent) => {
       if (event.persisted)
-        restoredPage.value++;
+        restoreRequestCount.value++;
     };
     // Back can interrupt detail navigation before the gallery is unmounted.
     const restoreCurrentEntry = () => {
       if (window.location.pathname === "/")
-        restoredPage.value++;
+        restoreRequestCount.value++;
     };
     window.addEventListener("pageshow", restoreCachedPage);
     window.addEventListener("popstate", restoreCurrentEntry);
@@ -92,7 +111,7 @@ export default component$(() => {
 
   useVisibleTask$(({ track, cleanup }) => {
     const ready = track(() => state.ready);
-    track(restoredPage);
+    track(restoreRequestCount);
     const tags = track(() => [...state.tags]);
     const sort = track(() => state.sort);
     const instance = virtualizer.value;
@@ -116,25 +135,16 @@ export default component$(() => {
       retry.value = undefined;
       state.loading = true;
       state.error = "";
-      const oldest = sort === "OLDEST";
+      const editsAtStart = tagEdits.value;
       try {
-        const result = await urqlClient.query(Images, {
-          tags,
-          after: oldest ? null : cursor,
-          before: oldest ? cursor : null,
-          first: oldest ? null : 20,
-          last: oldest ? 20 : null,
-          random: sort === "RANDOM",
-        }, { requestPolicy: "network-only" }).toPromise();
+        const { edges, hasNextPage } = await loadGalleryPage(tags, sort, cursor);
         if (!active)
           return;
-        if (result.error || !result.data)
-          throw result.error ?? new Error("Unable to load images");
-        const { edges, pageInfo } = result.data.images;
+        const editsDuringRequest = Object.fromEntries(Object.entries(tagEdits.value).filter(([slug, tag]) => editsAtStart[slug] !== tag));
         const unique = [
-          ...new Map(edges.map(edge => [edge.node.id, edge])).values(),
+          ...new Map(applyTagEdits(edges, editsDuringRequest).map(edge => [edge.node.id, edge])).values(),
         ];
-        update(mergeGalleryPage(page.value, unique, oldest ? pageInfo.hasPreviousPage : pageInfo.hasNextPage, cursor));
+        update(mergeGalleryPage(page.value, unique, hasNextPage, cursor));
       } catch (error) {
         if (active) {
           state.error = String(error);
@@ -192,26 +202,6 @@ export default component$(() => {
     });
   }, { strategy: "document-ready" });
 
-  useVisibleTask$(({ track, cleanup }) => {
-    const text = track(query).trim();
-    suggestions.value = [];
-    searchLoading.value = text.length >= 3;
-    if (text.length < 3)
-      return;
-    let active = true;
-    const timer = setTimeout(async () => {
-      const result = await urqlClient.query(TagSuggestions, { query: text }).toPromise();
-      if (active && query.value.trim() === text) {
-        suggestions.value = result.data?.tagSuggestions ?? [];
-        searchLoading.value = false;
-      }
-    }, 150);
-    cleanup(() => {
-      active = false;
-      clearTimeout(timer);
-    });
-  });
-
   return (
     <main class="container">
       <div class={filters.main}>
@@ -222,11 +212,22 @@ export default component$(() => {
                 key={slug}
                 slug={slug}
                 onRemove$={() => { state.tags = state.tags.filter(tag => tag !== slug); }}
-                onRename$={(newSlug) => {
+                onUpdate$={(tag) => {
+                  const edits = { [slug]: tag };
+                  tagEdits.value = {
+                    ...tagEdits.value,
+                    ...edits,
+                  };
+                  page.value = {
+                    ...page.value,
+                    edges: applyTagEdits(page.value.edges, edits),
+                  };
+                  if (tag.slug === slug)
+                    return;
                   state.tags = [
-                    ...new Set(state.tags.map(tag => tag === slug
-                      ? newSlug
-                      : tag)),
+                    ...new Set(state.tags.map(currentSlug => currentSlug === slug
+                      ? tag.slug
+                      : currentSlug)),
                   ];
                 }}
               />
@@ -236,62 +237,7 @@ export default component$(() => {
             </div>
           </div>
         )}
-        <form
-          class={search["search-container"]}
-          preventdefault:submit
-          onSubmit$={() => {
-            const selected = suggestions.value[activeSuggestion.value];
-            if (selected)
-              return addTag(selected.slug);
-          }}
-        >
-          <Search width="24" height="24" aria-hidden="true" />
-          <input
-            aria-label="Search tags"
-            type="text"
-            placeholder="Search..."
-            value={query.value}
-            onInput$={(_, field) => {
-              suggestions.value = [];
-              activeSuggestion.value = 0;
-              query.value = field.value;
-            }}
-            onKeyDown$={(event) => {
-              if (event.key === "ArrowDown" && activeSuggestion.value < suggestions.value.length - 1)
-                activeSuggestion.value++;
-              if (event.key === "ArrowUp" && activeSuggestion.value > 0)
-                activeSuggestion.value--;
-              if (event.key === "Escape") {
-                query.value = "";
-                suggestions.value = [];
-                activeSuggestion.value = 0;
-                state.tags = [];
-              }
-            }}
-          />
-          {searchLoading.value && <div class={search["suggestions-loading"]} role="status" aria-label="Loading tag suggestions"><LoaderCircle aria-hidden="true" width="24" height="24" class={search.icon} /></div>}
-          {suggestions.value.length > 0 && (
-            <ul class={search["suggestions-container"]}>
-              {suggestions.value.map((tag, index) => {
-                const active = activeSuggestion.value === index;
-                const color = tag.category?.color ?? undefined;
-                return (
-                  <li
-                    key={tag.slug}
-                    class={active ? search.active : undefined}
-                    style={active
-                      ? { backgroundColor: color }
-                      : { color }}
-                    onMouseEnter$={() => { activeSuggestion.value = index; }}
-                    onClick$={() => addTag(tag.slug)}
-                  >
-                    {tag.slug}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </form>
+        <TagSearch onSelect$={addTag} onClear$={() => { state.tags = []; }} />
         <div class={selectStyles.select}>
           <ArrowDownNarrowWide class={selectStyles.icon} width="24" height="24" aria-hidden="true" />
           <select aria-label="Sort" value={state.sort} onChange$={(_, select) => { state.sort = select.value as ImageSort; }}>

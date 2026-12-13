@@ -1,4 +1,4 @@
-import type { Client } from "@urql/core";
+import type { Client, RequestPolicy } from "@urql/core";
 import type { ImageExt, ImageSort } from "models";
 import { gql } from "@urql/core";
 
@@ -73,7 +73,7 @@ query Images(
 }
 `;
 
-export const loadNextImages = (client: Client) => async (tags: readonly string[], sort: ImageSort, cursor: string) => {
+export const loadNextImages = (client: Client, requestPolicy?: RequestPolicy) => async (tags: readonly string[], sort: ImageSort, cursor?: string) => {
   const oldest = sort === "OLDEST";
   const random = sort === "RANDOM";
   const result = await client.query(Images, {
@@ -84,7 +84,7 @@ export const loadNextImages = (client: Client) => async (tags: readonly string[]
     first: oldest ? null : 20,
     last: oldest ? 20 : null,
   }, {
-    requestPolicy: random ? "network-only" : "cache-first",
+    requestPolicy: requestPolicy ?? (random ? "network-only" : "cache-first"),
   }).toPromise();
   if (result.error || !result.data) {
     throw result.error ?? new Error("Unable to load the next image.");
