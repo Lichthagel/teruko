@@ -13,6 +13,19 @@ const lucideIcons = new URL("./icons/", pathToFileURL(require.resolve("lucide-st
 
 export default defineConfig(({ mode }) => ({
   plugins: [
+    {
+      name: "teruko-graphql",
+      async configureServer(server) {
+        const { yoga } = await import("./src/graphql");
+        server.middlewares.use((request, response, next) => {
+          if (request.url?.split("?", 1)[0] !== "/graphql") {
+            next();
+            return;
+          }
+          void yoga.handle(request, response).catch(next);
+        });
+      },
+    },
     qwikRouter({ trailingSlash: false }),
     Icons({
       compiler: {

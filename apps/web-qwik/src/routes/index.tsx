@@ -3,7 +3,7 @@ import type { ImagesResult, TagSuggestionsResult } from "client-graphql/snippets
 import type { Page } from "client-virtual";
 import type { ImageExt, ImageSort } from "models";
 import { $, component$, noSerialize, useSignal, useStore, useVisibleTask$ } from "@qwik.dev/core";
-import { useLocation, useNavigate } from "@qwik.dev/router";
+import { Link, useLocation } from "@qwik.dev/router";
 import filters from "client-css/m/filters.module.css";
 import styles from "client-css/m/gallery.module.css";
 import selectStyles from "client-css/m/select.module.css";
@@ -25,7 +25,6 @@ type Edge = ImagesResult["images"]["edges"][number];
 export const head = { title: "てる子" };
 
 export default component$(() => {
-  const navigate = useNavigate();
   const location = useLocation();
   const element = useSignal<HTMLDivElement>();
   const layout = useSignal(emptyLayout);
@@ -207,7 +206,20 @@ export default component$(() => {
       <div class={filters.main}>
         {state.tags.length > 0 && (
           <div class={filters["tag-container"]}>
-            {state.tags.map(slug => <TagFilter key={slug} slug={slug} onRemove$={() => { state.tags = state.tags.filter(tag => tag !== slug); }} />)}
+            {state.tags.map(slug => (
+              <TagFilter
+                key={slug}
+                slug={slug}
+                onRemove$={() => { state.tags = state.tags.filter(tag => tag !== slug); }}
+                onRename$={(newSlug) => {
+                  state.tags = [
+                    ...new Set(state.tags.map(tag => tag === slug
+                      ? newSlug
+                      : tag)),
+                  ];
+                }}
+              />
+            ))}
             <div class={[filters["tag-query"], filters.reset]}>
               <button type="button" aria-label="Clear tag filters" onClick$={() => { state.tags = []; }}><ListX aria-hidden="true" width="24" height="24" /></button>
             </div>
@@ -297,19 +309,17 @@ export default component$(() => {
               }}
             >
               <div class={styles.card}>
-                <a
+                <Link
                   href={`/${image.id}`}
-                  preventdefault:click
-                  onClick$={(event, link) => {
+                  onClick$={(event) => {
                     saveGallery(captureGalleryAnchor(event, false), [...state.tags], state.sort, page.value);
-                    return navigate(link.pathname);
                   }}
                 >
                   <div class={styles["image-container"]}>
                     <img alt={image.title ?? image.filename} height={image.height} width={image.width} src={`/img/${encodeURIComponent(image.filename)}`} />
                     {image.title && <div>{image.title}</div>}
                   </div>
-                </a>
+                </Link>
                 <div class={styles["tag-list"]}>
                   {image.tags?.filter(tag => !tag.slug.startsWith("artist_")).map(tag => <button key={tag.slug} type="button" style={{ backgroundColor: tag.category?.color ?? "gray" }} onClick$={() => { state.tags = [tag.slug]; }}>{tag.slug}</button>)}
                 </div>

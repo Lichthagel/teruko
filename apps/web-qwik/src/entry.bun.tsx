@@ -3,10 +3,10 @@ import type { RenderToStream, RenderToStreamOptions } from "@qwik.dev/core/serve
 import process from "node:process";
 import { createQwikRouter } from "@qwik.dev/router/middleware/bun";
 import { ensureDatabaseReady } from "server-db";
-import { getYoga, MAX_REQUEST_BODY_SIZE } from "server-graphql";
+import { MAX_REQUEST_BODY_SIZE } from "server-graphql";
 import render from "./entry.ssr";
+import { yoga } from "./graphql";
 
-const yoga = getYoga({ Response });
 const clientRoot = `${import.meta.dir}/../../dist`;
 
 const start = async () => {

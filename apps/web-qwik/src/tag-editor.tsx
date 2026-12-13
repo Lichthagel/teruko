@@ -13,7 +13,11 @@ import BadgeCheck from "~icons/lucide/badge-check";
 import Pencil from "~icons/lucide/pencil";
 import X from "~icons/lucide/x";
 
-export const TagFilter = component$<{ slug: string; onRemove$: QRL<() => void> }>(({ slug, onRemove$ }) => {
+export const TagFilter = component$<{
+  slug: string;
+  onRemove$: QRL<() => void>;
+  onRename$: QRL<(newSlug: string) => void>;
+}>(({ slug, onRemove$, onRename$ }) => {
   const dialog = useSignal<HTMLDialogElement>();
   const data = useSignal<TagEditResult>();
   const error = useSignal("");
@@ -65,8 +69,11 @@ export const TagFilter = component$<{ slug: string; onRemove$: QRL<() => void> }
             }).toPromise();
             busy.value = false;
             error.value = result.error?.message ?? "";
-            if (!result.error)
+            if (result.data?.updateTag) {
               dialog.value?.close();
+              if (result.data.updateTag.slug !== slug)
+                await onRename$(result.data.updateTag.slug);
+            }
           }}
         >
           {data.value && (
@@ -79,7 +86,7 @@ export const TagFilter = component$<{ slug: string; onRemove$: QRL<() => void> }
                 Category
                 <div class={select.select}>
                   <select name="category">
-                    <option value="">None</option>
+                    {!data.value.tag?.category && <option value="" disabled selected>Select category</option>}
                     {data.value.tagCategories.map(category => <option key={category.slug} value={category.slug} selected={category.slug === data.value?.tag?.category?.slug}>{category.slug}</option>)}
                   </select>
                 </div>
