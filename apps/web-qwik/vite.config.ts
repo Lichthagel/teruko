@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { qwikVite } from "@qwik.dev/core/optimizer";
 import { bunServerAdapter } from "@qwik.dev/router/adapters/bun-server/vite";
 import { qwikRouter } from "@qwik.dev/router/vite";
+import { transform } from "@svgr/core";
 import Icons from "unplugin-icons/vite";
 import { defineConfig } from "vite";
 
@@ -14,8 +15,17 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     qwikRouter({ trailingSlash: false }),
     Icons({
-      compiler: "jsx",
-      jsx: "qwik",
+      compiler: {
+        extension: "jsx",
+        async compiler(svg) {
+          const jsx = await transform(svg, {
+            plugins: ["@svgr/plugin-jsx"],
+            jsxRuntime: "automatic",
+          });
+          // Qwik writes these attributes literally; browsers expect the hyphenated SVG names.
+          return jsx.replace(/\bstroke(Width|Linecap|Linejoin)=/g, (_, attribute: string) => `stroke-${attribute.toLowerCase()}=`);
+        },
+      },
       scale: 1,
       customCollections: {
         lucide: name => readFile(new URL(`${name}.svg`, lucideIcons), "utf8"),
