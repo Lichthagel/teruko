@@ -111,10 +111,17 @@ test.describe("gallery", () => {
     const detailHref = await restoredCard.locator("a").getAttribute("href");
     await restoredCard.locator("a").evaluate(link => (link as HTMLAnchorElement).click());
     await expect(page).toHaveURL(url => url.pathname === detailHref);
+    // The URL can update before the detail route replaces the gallery.
+    await expect(gallery).not.toBeAttached();
     await page.setViewportSize({ width: 700, height: 800 });
     await page.goBack();
     await expect(restoredCard).toBeInViewport();
-    await expect.poll(async () => Math.abs((await restoredCard.boundingBox())!.y - anchor!.top)).toBeLessThan(5);
+    await expect.poll(async () => {
+      const box = await restoredCard.boundingBox();
+      return box
+        ? Math.abs(box.y - anchor!.top)
+        : Infinity;
+    }).toBeLessThan(5);
     expect(stalledRequests).toBe(1);
 
     await restoredCard.locator("a").evaluate(link => (link as HTMLAnchorElement).click());
