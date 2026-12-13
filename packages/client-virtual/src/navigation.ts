@@ -138,10 +138,21 @@ export const createImageNavigation = <T extends GalleryEdge>(
           }
         }
       };
-      const animate = canTransitionImage() && await Promise.race([
-        prepareImage(image.filename),
-        new Promise<false>(resolve => window.setTimeout(resolve, 200, false)),
-      ]);
+      let animate = false;
+      if (canTransitionImage()) {
+        // Wait while the current image is still interactive, before taking any snapshots.
+        let timeout: number | undefined;
+        try {
+          animate = await Promise.race([
+            prepareImage(image.filename),
+            new Promise<false>((resolve) => {
+              timeout = window.setTimeout(resolve, 5000, false);
+            }),
+          ]);
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      }
       if (!active() || currentId !== getId()) {
         return;
       }

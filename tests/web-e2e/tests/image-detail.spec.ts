@@ -226,6 +226,45 @@ test.describe("image detail", () => {
     await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
   });
 
+  test("crossfades both image snapshots after a slow decode", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"><rect width=\"800\" height=\"600\" fill=\"teal\"/></svg>",
+    }));
+    await page.goto("/");
+    test.skip(!await page.evaluate(() => typeof document.startViewTransition === "function"), "View Transitions API unavailable");
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = async function () {
+        if (!this.isConnected) {
+          await new Promise(resolve => setTimeout(resolve, 750));
+        }
+        await decode.call(this);
+      };
+      document.startViewTransition = (update) => {
+        const transition = start(update);
+        void transition.ready.then(() => {
+          const fades = document.getAnimations().filter(animation => animation instanceof CSSAnimation
+            && animation.effect instanceof KeyframeEffect
+            && animation.effect.getKeyframes().some(frame => frame.opacity !== undefined));
+          document.documentElement.dataset.imageFades = String(fades.length);
+        }, (error: Error) => {
+          document.documentElement.dataset.imageFades = error.message;
+        });
+        return transition;
+      };
+    });
+    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+    const target = await cards.nth(1).getAttribute("href");
+    await cards.first().click();
+    await page.locator("button[data-side-control='next']").click();
+    await expect(page).toHaveURL(target!);
+    await expect(page.locator("html")).toHaveAttribute("data-image-fades", "2");
+  });
+
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.route("**/img/*", route => route.fulfill({
