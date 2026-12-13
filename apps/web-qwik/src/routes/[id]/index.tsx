@@ -1,24 +1,32 @@
 import type { NoSerialize } from "@qwik.dev/core";
+import type { ImageResult } from "client-graphql/snippets";
 import { component$, noSerialize, useSignal, useVisibleTask$ } from "@qwik.dev/core";
 import { routeLoader$, useLocation, useNavigate } from "@qwik.dev/router";
 import styles from "client-css/m/imagepage.module.css";
 import status from "client-css/m/status.module.css";
-import { createUrqlClient, urqlClient } from "client-graphql";
+import { urqlClient } from "client-graphql";
 import { Image, loadNextImages } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
+import { execute } from "graphql";
+import { schema } from "server-graphql";
 import BadgeCheck from "~icons/lucide/badge-check";
 import ChevronLeft from "~icons/lucide/chevron-left";
 import ChevronRight from "~icons/lucide/chevron-right";
 import Download from "~icons/lucide/download";
 
-export const useImage = routeLoader$(async ({ params, url, status }) => {
+export const useImage = routeLoader$(async ({ params, status }) => {
   const id = Number(params.id);
   if (Number.isSafeInteger(id) && id > 0 && id <= 2147483647) {
-    const result = await createUrqlClient(new URL("/graphql", url).href).query(Image, { id }).toPromise();
-    if (result.error)
-      throw result.error;
-    if (result.data?.image)
-      return result.data.image;
+    const result = await execute({
+      schema,
+      document: Image,
+      variableValues: { id },
+    });
+    if (result.errors?.length)
+      throw result.errors[0];
+    const data = result.data as ImageResult | undefined;
+    if (data?.image)
+      return data.image;
   }
   status(404);
   return null;

@@ -4,6 +4,8 @@ import type { Page } from "client-virtual";
 import type { ImageExt, ImageSort } from "models";
 import { $, component$, noSerialize, useSignal, useStore, useVisibleTask$ } from "@qwik.dev/core";
 import { Link, useLocation } from "@qwik.dev/router";
+import button from "client-css/m/button.module.css";
+import errorStyles from "client-css/m/error.module.css";
 import filters from "client-css/m/filters.module.css";
 import styles from "client-css/m/gallery.module.css";
 import selectStyles from "client-css/m/select.module.css";
@@ -42,6 +44,7 @@ export default component$(() => {
   const activeSuggestion = useSignal(0);
   const searchLoading = useSignal(false);
   const restoredPage = useSignal(0);
+  const retry = useSignal<NoSerialize<() => Promise<void>>>();
   const addTag = $((slug: string) => {
     slug = slug.trim();
     if (slug && !state.tags.includes(slug))
@@ -109,6 +112,7 @@ export default component$(() => {
       if (pending)
         return;
       pending = true;
+      retry.value = undefined;
       state.loading = true;
       state.error = "";
       const oldest = sort === "OLDEST";
@@ -131,8 +135,10 @@ export default component$(() => {
         ];
         update(mergeGalleryPage(page.value, unique, oldest ? pageInfo.hasPreviousPage : pageInfo.hasNextPage, cursor));
       } catch (error) {
-        if (active)
+        if (active) {
           state.error = String(error);
+          retry.value = noSerialize(() => load(cursor));
+        }
       } finally {
         pending = false;
         if (active)
@@ -169,10 +175,14 @@ export default component$(() => {
     window.addEventListener("scroll", check, { passive: true });
     const pagination = window.setInterval(check, 250);
     const refresh = sort === "NEWEST"
-      ? window.setInterval(() => void load(), 30000)
+      ? window.setInterval(() => {
+          if (!state.error)
+            void load();
+        }, 30000)
       : undefined;
     cleanup(() => {
       active = false;
+      retry.value = undefined;
       cancelAnimationFrame(restoreFrame);
       stopRestoring?.();
       window.removeEventListener("scroll", check);
@@ -328,7 +338,14 @@ export default component$(() => {
           );
         })}
       </div>
-      {state.error && <p role="alert">{state.error}</p>}
+      {state.error && (
+        <div class={errorStyles.backdrop}>
+          <div class={errorStyles.content}>
+            <p role="alert">{state.error}</p>
+            <button class={button.button} type="button" onClick$={() => retry.value?.()}>Retry</button>
+          </div>
+        </div>
+      )}
       <div class={[status.bar, state.loading && status.busy, !!state.error && status.error]} />
       <ScrollButtons />
     </main>

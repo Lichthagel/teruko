@@ -3,7 +3,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "vite build && vite build --mode ssr",
+    "build": "vite build && vite build --ssr src/entry.bun.tsx",
     "check": "tsc --noEmit",
     "dev": "bun --bun vite --port 3000",
     "start": "bun build/server/entry.bun.js"
@@ -15,6 +15,7 @@
     "client-graphql": "workspace:*",
     "client-virtual": "workspace:*",
     "drizzle-orm": "catalog:",
+    "graphql": "catalog:",
     "models": "workspace:*",
     "server-db": "workspace:*",
     "server-env": "workspace:*",

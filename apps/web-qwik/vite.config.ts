@@ -11,7 +11,7 @@ import { defineConfig } from "vite";
 const require = createRequire(import.meta.url);
 const lucideIcons = new URL("./icons/", pathToFileURL(require.resolve("lucide-static/package.json")));
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [
     {
       name: "teruko-graphql",
@@ -47,9 +47,9 @@ export default defineConfig(({ mode }) => ({
     qwikVite({
       ssr: { manifestInputPath: "dist/q-manifest.json" },
     }),
-    mode === "ssr" && bunServerAdapter(),
+    isSsrBuild && bunServerAdapter(),
   ],
-  build: mode === "ssr"
-    ? { ssr: "src/entry.bun.tsx", outDir: "build/server" }
+  build: isSsrBuild
+    ? { outDir: "build/server" }
     : {},
 }));
