@@ -50,13 +50,6 @@ const fileExt = computed<string | null>(() => data.value?.image?.filename
   ? (data.value.image.filename.split(".").pop() ?? null)
   : null);
 
-const scroll = (payload: Event) => {
-  (payload.target as HTMLElement).scrollIntoView({
-    behavior: "smooth",
-    block: "center",
-  });
-};
-
 useHead({
   title: computed(
     () =>
@@ -71,7 +64,16 @@ useHead({
   <div>
     <div :class="styles.viewer" :data-image-id="data?.image?.id" :aria-busy="navigationState.loading">
       <div :class="styles['image-action']">
-        <img v-if="data?.image" :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
+        <img
+          v-if="data?.image"
+          :class="styles.image"
+          :src="`/img/${data.image.filename}`"
+          :alt="data.image.title ?? data.image.filename"
+          :height="data.image.height"
+          :width="data.image.width"
+          @load="navigation.imageLoaded(data.image.id, $event.currentTarget as HTMLImageElement)"
+          @error="navigation.imageSettled(data.image.id)"
+        >
         <button v-if="navigationState.canNext" :class="styles['image-next']" type="button" aria-label="Next image" data-direction="next" @click="navigation.next()" />
       </div>
       <button v-if="navigationState.canPrevious" type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" @click="navigation.previous()">
@@ -176,7 +178,7 @@ useHead({
 
     <StatusBar
       :error="!!error"
-      :fetching="fetching || stale"
+      :fetching="fetching || stale || navigationState.loading || navigation.isImageLoading(data?.image?.id, progress)"
     />
   </div>
 </template>

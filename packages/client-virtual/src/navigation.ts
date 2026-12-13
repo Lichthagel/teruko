@@ -1,11 +1,12 @@
 import type { ImageSort } from "models";
 import type { Page } from "./page.js";
+import { canTransitionImage, detailImageLoaded, transitionImage } from "./image-transition.js";
 import { mergeGalleryPage } from "./page.js";
 import { getDetailGallery } from "./scroll.js";
 
-type GalleryEdge = { cursor: string; node: { id: string | number } };
+type GalleryEdge = { cursor: string; node: { id: string | number; filename: string } };
 
-export type ImageNavigationSnapshot = { loading: boolean; error: string };
+export type ImageNavigationSnapshot = { loading: boolean; error: string; pendingImageId?: number };
 
 export const createImageNavigation = <T extends GalleryEdge>(
   getId: () => number,
@@ -18,6 +19,9 @@ export const createImageNavigation = <T extends GalleryEdge>(
   const listeners = new Set<() => void>();
   const detail = getDetailGallery<T>();
   const gallery = detail?.snapshot;
+  let pendingPage: { cursor: string; promise: Promise<Page<T>> } | undefined;
+  let preload: { filename: string; image: HTMLImageElement; ready: Promise<boolean> } | undefined;
+  let queuedDirection: "previous" | "next" | undefined;
   const getPosition = () => gallery?.page.edges.findIndex(edge => Number(edge.node.id) === getId()) ?? -1;
   const publish = (next: ImageNavigationSnapshot) => {
     snapshot = next;
@@ -34,8 +38,68 @@ export const createImageNavigation = <T extends GalleryEdge>(
     };
   };
 
+  const imageSettled = (id: string | number) => {
+    if (snapshot.pendingImageId === Number(id)) {
+      publish({ ...snapshot, pendingImageId: undefined });
+    }
+  };
+
+  const loadAfter = (cursor: string) => {
+    if (pendingPage?.cursor === cursor) {
+      return pendingPage.promise;
+    }
+    const promise = loadNextPage(gallery!.tags, gallery!.sort, cursor).catch((error: unknown) => {
+      if (pendingPage?.promise === promise) {
+        pendingPage = undefined;
+      }
+      throw error;
+    });
+    pendingPage = { cursor, promise };
+    return promise;
+  };
+
+  const prepareImage = (filename: string) => {
+    if (preload?.filename !== filename) {
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = `/img/${filename}`;
+      preload = {
+        filename,
+        image,
+        ready: image.decode().then(() => true, () => false),
+      };
+    }
+    return preload.ready;
+  };
+
+  const preloadNext = async (id = getId()) => {
+    const position = gallery?.page.edges.findIndex(edge => Number(edge.node.id) === id) ?? -1;
+    if (!gallery || disposed || position < 0) {
+      return;
+    }
+    const { page } = gallery;
+    let next = page.edges[position + 1];
+    const cursor = page.edges.at(-1)?.cursor;
+    if (!next && page.hasNextPage && cursor) {
+      try {
+        const nextPage = await loadAfter(cursor);
+        next = mergeGalleryPage(page, nextPage.edges, nextPage.hasNextPage, cursor).edges[position + 1];
+      } catch {
+        // Explicit navigation can retry a failed speculative request.
+        return;
+      }
+    }
+    if (next && !disposed && (id === getId() || String(id) === gallery.returnTo)) {
+      void prepareImage(next.node.filename);
+    }
+  };
+
   const move = async (direction: "previous" | "next") => {
-    if (!gallery || disposed || snapshot.loading) {
+    if (!gallery || disposed) {
+      return;
+    }
+    if (snapshot.loading) {
+      queuedDirection = direction;
       return;
     }
 
@@ -47,11 +111,11 @@ export const createImageNavigation = <T extends GalleryEdge>(
       return;
     }
 
-    publish({ loading: true, error: "" });
+    publish({ ...snapshot, loading: true, error: "" });
     const currentId = getId();
     const requestGeneration = generation;
     const active = () => !disposed && generation === requestGeneration;
-    const { page, tags, sort, returnTo } = gallery;
+    const { page, returnTo } = gallery;
     let error = "";
     try {
       if (target >= page.edges.length) {
@@ -59,7 +123,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
         if (!cursor) {
           throw new Error("Unable to load the next image.");
         }
-        const nextPage = await loadNextPage(tags, sort, cursor);
+        const nextPage = await loadAfter(cursor);
         if (!active() || currentId !== getId()) {
           return;
         }
@@ -70,10 +134,42 @@ export const createImageNavigation = <T extends GalleryEdge>(
       if (!image) {
         return;
       }
-      gallery.returnTo = String(image.id);
-      await navigate(Number(image.id));
-      if (active()) {
-        detail.bind();
+      const id = Number(image.id);
+      const go = async () => {
+        if (active() && currentId === getId()) {
+          gallery.returnTo = String(id);
+          publish({ ...snapshot, pendingImageId: id });
+          await navigate(id);
+          if (active()) {
+            detail.bind();
+          }
+        }
+      };
+      let animate = false;
+      if (canTransitionImage()) {
+        // Wait while the current image is still interactive, before taking any snapshots.
+        let timeout: number | undefined;
+        try {
+          animate = await Promise.race([
+            prepareImage(image.filename),
+            new Promise<false>((resolve) => {
+              timeout = window.setTimeout(resolve, 5000, false);
+            }),
+          ]);
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      }
+      if (!active() || currentId !== getId()) {
+        return;
+      }
+      if (animate) {
+        await transitionImage(id, go);
+      } else {
+        await go();
+      }
+      if (active() && gallery.returnTo === String(id)) {
+        void preloadNext(id);
       }
     } catch {
       if (active()) {
@@ -82,7 +178,16 @@ export const createImageNavigation = <T extends GalleryEdge>(
       }
     } finally {
       if (active()) {
-        publish({ loading: false, error });
+        publish({
+          loading: false,
+          error,
+          pendingImageId: error ? undefined : snapshot.pendingImageId,
+        });
+        const queued = queuedDirection;
+        queuedDirection = undefined;
+        if (queued && !error) {
+          void move(queued);
+        }
       }
     }
   };
@@ -90,10 +195,17 @@ export const createImageNavigation = <T extends GalleryEdge>(
   return {
     getSnapshot: () => snapshot,
     getState,
+    isImageLoading: (id: string | number | undefined, progress = snapshot) => progress.pendingImageId === Number(id),
+    imageLoaded: (id: string | number, element: HTMLImageElement) => {
+      detailImageLoaded(id, element);
+      imageSettled(id);
+    },
+    imageSettled,
     subscribe: (listener: () => void) => {
       disposed = false;
       detail?.bind();
       listeners.add(listener);
+      void preloadNext();
       return () => {
         listeners.delete(listener);
       };
@@ -122,6 +234,9 @@ export const createImageNavigation = <T extends GalleryEdge>(
     dispose: () => {
       disposed = true;
       generation++;
+      pendingPage = undefined;
+      preload = undefined;
+      queuedDirection = undefined;
       snapshot = { loading: false, error: "" };
       listeners.clear();
     },

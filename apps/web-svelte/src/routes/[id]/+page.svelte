@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { EventHandler } from "svelte/elements";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -43,12 +42,6 @@
   const image = $derived($result.data?.image);
   const fileExt = $derived(image?.filename.split(".").pop());
 
-  const scroll: EventHandler = (e) => {
-    (e.target as HTMLElement).scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  };
 </script>
 
 <svelte:head>
@@ -66,7 +59,8 @@
         alt={image.title ?? image.filename}
         class={styles.image}
         height={image.height}
-        onload={scroll}
+        onload={event => navigation.imageLoaded(image.id, event.currentTarget)}
+        onerror={() => navigation.imageSettled(image.id)}
         src={`/img/${image.filename}`}
         width={image.width}
       />
@@ -161,4 +155,4 @@
   <ErrorMessage title="Not Found" />
 {/if}
 
-<StatusBar error={!!$result.error} fetching={$result.fetching} />
+<StatusBar error={!!$result.error} fetching={$result.fetching || navigationState.loading || navigation.isImageLoading(image?.id, progress)} />

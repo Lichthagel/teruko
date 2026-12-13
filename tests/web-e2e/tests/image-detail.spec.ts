@@ -200,11 +200,6 @@ test.describe("image detail", () => {
     await expect(page.locator("h1")).toHaveText(firstEdges[firstIndex]!.node.title);
     const next = page.locator("button[data-direction='next']").last();
     await expect(next).toBeEnabled();
-    for (let index = firstIndex + 1; index < firstEdges.length; index++) {
-      await next.click();
-      await expect(page.locator("h1")).toHaveText(firstEdges[index]!.node.title);
-    }
-
     const nextPageResponse = page.waitForResponse((response) => {
       if (!isImagesResponse(response)) {
         return false;
@@ -212,15 +207,151 @@ test.describe("image detail", () => {
       const variables = getImagesVariables(response);
       return variables.after === firstEdges.at(-1)!.cursor;
     });
-    await next.click();
+    const preloadedImage = page.waitForRequest("**/img/img_021.jpg");
+    for (let index = firstIndex + 1; index < firstEdges.length; index++) {
+      await next.click();
+      await expect(page.locator("h1")).toHaveText(firstEdges[index]!.node.title);
+    }
+
     const nextPage = await (await nextPageResponse).json();
     expect(nextPage.errors).toBeUndefined();
     expect(nextPage.data.images.edges).not.toHaveLength(0);
+    await preloadedImage;
+    await expect(page.locator("h1")).toHaveText(firstEdges.at(-1)!.node.title);
+    await next.click();
     await expect(page.locator("h1")).toHaveText(nextPage.data.images.edges[0]!.node.title);
     await next.click();
     await expect(next).toHaveCount(0);
     await expect(page.locator("[data-image-id][aria-busy] [role='status']")).toBeEmpty();
     await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
+  });
+
+  test("crossfades and centers the next image after a slow decode", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"><rect width=\"800\" height=\"600\" fill=\"teal\"/></svg>",
+    }));
+    await page.goto("/");
+    test.skip(!await page.evaluate(() => typeof document.startViewTransition === "function"), "View Transitions API unavailable");
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = async function () {
+        if (!this.isConnected) {
+          await new Promise(resolve => setTimeout(resolve, 750));
+        }
+        await decode.call(this);
+      };
+      document.startViewTransition = (update) => {
+        const transition = start(update);
+        void transition.ready.then(() => {
+          const fades = document.getAnimations().filter(animation => animation instanceof CSSAnimation
+            && animation.effect instanceof KeyframeEffect
+            && animation.effect.getTiming().iterations === 1
+            && animation.effect.getKeyframes().some(frame => frame.opacity !== undefined));
+          document.documentElement.dataset.imageFades = String(fades.length);
+        }, (error: Error) => {
+          document.documentElement.dataset.imageFades = error.message;
+        });
+        return transition;
+      };
+    });
+    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+    const target = await cards.nth(1).getAttribute("href");
+    await cards.first().click();
+    const image = page.locator("[data-image-id][aria-busy] img");
+    const distanceFromCenter = () => image.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return Math.abs(bounds.top + bounds.height / 2 - window.innerHeight / 2);
+    });
+    await expect.poll(distanceFromCenter).toBeLessThan(2);
+    await page.locator("h1").evaluate(heading => heading.scrollIntoView({ behavior: "instant", block: "end" }));
+    await expect.poll(distanceFromCenter).toBeGreaterThan(10);
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(target!);
+    await expect(page.locator("html")).toHaveAttribute("data-image-fades", "2");
+    await expect.poll(distanceFromCenter).toBeLessThan(2);
+  });
+
+  test("shows loading and preserves queued navigation during a decode", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("web-tanstack-react-"), "Regression for the React navigation controller");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.route("**/img/*", route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
+    }));
+    await page.goto("/");
+    test.skip(!await page.evaluate(() => typeof document.startViewTransition === "function"), "View Transitions API unavailable");
+    await page.evaluate(() => {
+      const decode = HTMLImageElement.prototype.decode;
+      const ready = new Promise<void>((resolve) => {
+        document.addEventListener("release-test-decode", () => resolve(), { once: true });
+      });
+      HTMLImageElement.prototype.decode = async function () {
+        if (!this.isConnected) {
+          await ready;
+        }
+        await decode.call(this);
+      };
+    });
+
+    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+    const first = await cards.first().getAttribute("href");
+    const third = await cards.nth(2).getAttribute("href");
+    await cards.first().click();
+    await expect(page.locator("button[data-side-control='next']")).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    const loadingBar = page.locator("div[class*='_bar_'][class*='_busy_']");
+    await expect(loadingBar).toBeVisible();
+    await expect(page).toHaveURL(first!);
+    await page.keyboard.press("ArrowRight");
+    await page.evaluate(() => document.dispatchEvent(new Event("release-test-decode")));
+    await expect(page).toHaveURL(third!);
+    await expect(loadingBar).toHaveCount(0);
+  });
+
+  test("keeps the loading bar visible until the incoming image settles without a transition", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    let selectImage!: (src: string | null) => void;
+    const selectedImage = new Promise<string | null>((resolve) => {
+      selectImage = resolve;
+    });
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // Intercept the gallery request too, so no browser can reuse an already loaded image.
+    await page.route("**/img/*", async (route) => {
+      if (new URL(route.request().url()).pathname === await selectedImage) {
+        await pending;
+        await route.abort();
+      } else {
+        await route.continue();
+      }
+    });
+    const loadingBar = page.locator("div[class*='_bar_'][class*='_busy_']");
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+      const target = await cards.nth(1).getAttribute("href");
+      selectImage(await cards.nth(1).locator("img").getAttribute("src"));
+      await cards.first().click();
+      const viewer = page.locator("[data-image-id][aria-busy]");
+      await expect(viewer.locator("img")).toBeVisible();
+      await page.keyboard.press("ArrowRight");
+      await expect(page).toHaveURL(target!);
+      await expect(viewer).toHaveAttribute("data-image-id", target!.slice(1));
+      await expect(viewer).toHaveAttribute("aria-busy", "false");
+      await expect(loadingBar).toBeVisible();
+    } finally {
+      selectImage(null);
+      release();
+    }
+    await expect(loadingBar).toHaveCount(0);
   });
 
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {
@@ -281,6 +412,28 @@ test.describe("image detail", () => {
     await page.mouse.move(nextBox!.x + nextBox!.width / 2, nextBox!.y + nextBox!.height / 2);
     await expect.poll(() => opacity(previous)).toBe("0");
     await expect.poll(() => opacity(next)).toBe("1");
+  });
+
+  test.describe("touch navigation", () => {
+    test.use({
+      hasTouch: true,
+      viewport: { width: 390, height: 900 },
+    });
+
+    test("hides idle chevrons and keeps the edge controls tappable", async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+      await page.goto("/");
+      const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+      const first = await cards.first().getAttribute("href");
+      await cards.nth(1).tap();
+      const previous = page.locator("button[data-side-control='previous']");
+      const next = page.locator("button[data-side-control='next']");
+      await expect(previous).toHaveCSS("opacity", "0");
+      await expect(next).toHaveCSS("opacity", "0");
+      await previous.tap();
+      await expect(page).toHaveURL(first!);
+      await expect(next).toHaveCSS("opacity", "0");
+    });
   });
 
   test("restores detail navigation after returning from a filtered gallery", async ({ page }) => {
