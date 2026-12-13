@@ -13,7 +13,8 @@ export const transitionImage = async (id: number, navigate: () => Promise<void>)
       await navigate();
       // Router completion can precede the detail image's DOM commit.
       const selector = `[data-image-id="${id}"][aria-busy] img`;
-      const isRendered = () => !!document.querySelector<HTMLImageElement>(selector)?.naturalWidth;
+      const getImage = () => document.querySelector<HTMLImageElement>(selector);
+      const isRendered = () => !!getImage()?.naturalWidth;
       if (!deadline.aborted && !isRendered()) {
         await new Promise<void>((resolve) => {
           const finish = () => {
@@ -38,6 +39,8 @@ export const transitionImage = async (id: number, navigate: () => Promise<void>)
           });
         });
       }
+      // Center the incoming image before the browser captures its snapshot.
+      getImage()?.scrollIntoView({ behavior: "instant", block: "center" });
     } finally {
       deadline.removeEventListener("abort", skip);
     }

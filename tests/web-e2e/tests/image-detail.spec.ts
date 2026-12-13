@@ -226,8 +226,9 @@ test.describe("image detail", () => {
     await expect(page.locator("button[data-side-control='previous']")).toBeVisible();
   });
 
-  test("crossfades both image snapshots after a slow decode", async ({ page }, testInfo) => {
+  test("crossfades and centers the next image after a slow decode", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.setViewportSize({ width: 1280, height: 500 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.route("**/img/*", route => route.fulfill({
       contentType: "image/svg+xml",
@@ -260,9 +261,18 @@ test.describe("image detail", () => {
     const cards = page.locator("[data-gallery] [data-index] a:has(img)");
     const target = await cards.nth(1).getAttribute("href");
     await cards.first().click();
-    await page.locator("button[data-side-control='next']").click();
+    const image = page.locator("[data-image-id][aria-busy] img");
+    const distanceFromCenter = () => image.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return Math.abs(bounds.top + bounds.height / 2 - window.innerHeight / 2);
+    });
+    await expect.poll(distanceFromCenter).toBeLessThan(2);
+    await page.locator("h1").evaluate(heading => heading.scrollIntoView({ behavior: "instant", block: "end" }));
+    await expect.poll(distanceFromCenter).toBeGreaterThan(10);
+    await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(target!);
     await expect(page.locator("html")).toHaveAttribute("data-image-fades", "2");
+    await expect.poll(distanceFromCenter).toBeLessThan(2);
   });
 
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {
