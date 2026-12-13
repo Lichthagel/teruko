@@ -1,7 +1,6 @@
 import { component$ } from "@qwik.dev/core";
-import { DocumentHeadTags, Link, RouterOutlet, useQwikRouter } from "@qwik.dev/router";
-import styles from "client-css/m/nav.module.css";
-import Plus from "~icons/lucide/plus";
+import { DocumentHeadTags, RouterOutlet, useQwikRouter } from "@qwik.dev/router";
+import { Nav } from "./components/nav";
 import "client-css/global.css";
 
 export default component$(() => {
@@ -15,16 +14,7 @@ export default component$(() => {
         <DocumentHeadTags />
       </head>
       <body>
-        <nav class={styles.bar}>
-          <div class={`container ${styles.content}`}>
-            <div class={styles.left}>
-              <Link class={styles.button} href="/">てる子</Link>
-            </div>
-            <Link class={`${styles.button} ${styles.square}`} href="/new" aria-label="New image">
-              <Plus width="24" height="24" aria-hidden="true" />
-            </Link>
-          </div>
-        </nav>
+        <Nav />
         <RouterOutlet />
       </body>
     </>
