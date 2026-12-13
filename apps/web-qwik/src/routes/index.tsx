@@ -4,8 +4,11 @@ import type { Page } from "client-virtual";
 import type { ImageExt, ImageSort } from "models";
 import { $, component$, noSerialize, useSignal, useStore, useVisibleTask$ } from "@qwik.dev/core";
 import { useLocation, useNavigate } from "@qwik.dev/router";
+import button from "client-css/m/button.module.css";
 import filters from "client-css/m/filters.module.css";
 import styles from "client-css/m/gallery.module.css";
+import input from "client-css/m/input.module.css";
+import selectStyles from "client-css/m/select.module.css";
 import status from "client-css/m/status.module.css";
 import { urqlClient } from "client-graphql";
 import { Images, TagSuggestions } from "client-graphql/snippets";
@@ -189,14 +192,21 @@ export default component$(() => {
 
   return (
     <main class="container">
-      <form class={filters.filters} preventdefault:submit onSubmit$={() => addTag(query.value)}>
-        <input aria-label="Search tags" placeholder="Add tag" bind:value={query} />
-        <button type="submit">Add tag</button>
-        <select aria-label="Sort" value={state.sort} onChange$={(_, select) => { state.sort = select.value as ImageSort; }}>
-          <option value="NEWEST">newest</option>
-          <option value="OLDEST">oldest</option>
-          <option value="RANDOM">random</option>
-        </select>
+      <form class={filters.main} preventdefault:submit onSubmit$={() => addTag(query.value)}>
+        <div class={input.container}>
+          <input aria-label="Search tags" placeholder="Add tag" bind:value={query} />
+        </div>
+        <button class={button.button} type="submit">Add tag</button>
+        <div class={selectStyles.select}>
+          <svg class={selectStyles.icon} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 16 4 4 4-4M7 20V4m7 0h4m-4 4h6m-6 4h8" />
+          </svg>
+          <select aria-label="Sort" value={state.sort} onChange$={(_, select) => { state.sort = select.value as ImageSort; }}>
+            <option value="NEWEST">newest</option>
+            <option value="OLDEST">oldest</option>
+            <option value="RANDOM">random</option>
+          </select>
+        </div>
         {suggestions.value.map(slug => <button key={slug} type="button" onClick$={() => addTag(slug)}>{slug}</button>)}
         {state.tags.map(slug => (
           <div class={filters["tag-query"]} key={slug}>

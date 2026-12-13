@@ -74,6 +74,15 @@ export default component$(() => {
   if (!current)
     return <main class="container"><h1>Not Found</h1></main>;
   const extension = current.filename.split(".").pop();
+  const downloads = [
+    { format: "original", label: extension ?? "Original" },
+    ...(extension === "avif"
+      ? []
+      : [
+          { format: "avif", label: "avif" },
+        ]),
+    { format: "webp", label: "webp" },
+  ];
   return (
     <main>
       <div class={styles.viewer} data-image-id={current.id} aria-busy={progress.value ? progress.value.loading : undefined}>
@@ -99,24 +108,29 @@ export default component$(() => {
           <div class={styles["meta-title"]}>
             <h1>{current.title || "No title"}</h1>
             <span>
-              Source:
+              {"Source: "}
               <a href={current.source ?? undefined} target="_blank" rel="noopener noreferrer">{current.source}</a>
             </span>
           </div>
           <div class={styles["meta-rest"]}>
             <div class={styles["meta-dates"]}>
-              <span>
-                Created At:
+              <div>
+                <span>Created At: </span>
                 {new Date(current.createdAt).toLocaleString()}
-              </span>
-              <span>
-                Updated At:
+              </div>
+              <div>
+                <span>Updated At: </span>
                 {new Date(current.updatedAt).toLocaleString()}
-              </span>
+              </div>
             </div>
-            <a class={styles["meta-dlicon"]} href={`/${current.id}/original`} target="_blank">{extension}</a>
-            {extension !== "avif" && <a class={styles["meta-dlicon"]} href={`/${current.id}/avif`} target="_blank">avif</a>}
-            <a class={styles["meta-dlicon"]} href={`/${current.id}/webp`} target="_blank">webp</a>
+            {downloads.map(({ format, label }) => (
+              <a key={format} class={styles["meta-dlicon"]} href={`/${current.id}/${format}`} target="_blank">
+                <svg class={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+                </svg>
+                <span>{label}</span>
+              </a>
+            ))}
           </div>
         </div>
         <div class={styles.tags}>

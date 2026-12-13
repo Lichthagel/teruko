@@ -16,8 +16,14 @@ export default component$(() => {
       <body>
         <nav class={styles.bar}>
           <div class={`container ${styles.content}`}>
-            <Link class={styles.button} href="/">てる子</Link>
-            <Link class={`${styles.button} ${styles.square}`} href="/new" aria-label="New image">+</Link>
+            <div class={styles.left}>
+              <Link class={styles.button} href="/">てる子</Link>
+            </div>
+            <Link class={`${styles.button} ${styles.square}`} href="/new" aria-label="New image">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </Link>
           </div>
         </nav>
         <RouterOutlet />
