@@ -9,7 +9,7 @@ Bun + Turborepo monorepo. Use Bun for package management, workspace scripts, and
 - Build/test one project: `bun run turbo run <target> --filter=<project>` (e.g. `bun run turbo run build --filter=web-svelte`). For scripts without Turbo-specific orchestration, use `bun run --filter <project> <script>`.
   - Project names are the package `name` fields in each `apps/*` / `packages/*` `package.json`.
 - Lint (root, whole repo): `bun run lint` → `eslint .`. Individual projects with a lint script can be linted with `bun run turbo run lint --filter=<project>`.
-- No top-level `test` script — verify via `build` + `lint` + per-app typechecks. End-to-end tests live in `tests/web-e2e` and run with `bun run turbo run test --filter=web-e2e`; Turbo builds the four applications first. The tests require PostgreSQL and automatically migrate and seed the database.
+- No top-level `test` script — verify via `build` + `lint` + per-app typechecks. End-to-end tests live in `tests/web-e2e` and run with `bun run turbo run test --filter=web-e2e`; Turbo builds the five applications first. The tests require PostgreSQL and automatically migrate and seed the database.
 
 ## CI / pre-commit
 
@@ -18,8 +18,8 @@ Bun + Turborepo monorepo. Use Bun for package management, workspace scripts, and
 
 ## Structure
 
-- `apps/` — 5 web frontends, each a different framework: `web-nuxt` (Nuxt), `web-solid` (Solid 2), `web-svelte` (SvelteKit), `web-tanstack-react` (TanStack Start/React), `userscript` (Vite + `vite-plugin-monkey`, browser userscript). The first four all consume the shared GraphQL layer.
-- `tests/web-e2e/` — shared Playwright suite for the four `web-*` applications.
+- `apps/` — 6 web frontends, each a different framework: `web-nuxt` (Nuxt), `web-qwik` (Qwik 2), `web-solid` (Solid 2), `web-svelte` (SvelteKit), `web-tanstack-react` (TanStack Start/React), `userscript` (Vite + `vite-plugin-monkey`, browser userscript). The five `web-*` apps consume the shared GraphQL layer.
+- `tests/web-e2e/` — shared Playwright suite for the five `web-*` applications.
 - `packages/` — shared libs: `server-graphql` (Pothos + graphql-yoga schema), `server-db` (Drizzle ORM), `server-env` (env loading), `models`, `services` (bsky/pixiv integrations), `client-graphql`, `client-css`, `tsconfig` (shared base configs).
 
 ## Framework / toolchain quirks

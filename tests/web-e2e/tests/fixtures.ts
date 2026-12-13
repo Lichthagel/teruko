@@ -7,6 +7,7 @@ export const seededImage = {
 
 export const notFoundText: Record<string, string | null> = {
   "web-nuxt": "Not Found",
+  "web-qwik": "Not Found",
   "web-svelte": "Not Found",
   "web-tanstack-react": "missing",
   "web-solid": null,

@@ -3,7 +3,7 @@ import { gql } from "@urql/core";
 
 export type UpdateTagResult = {
   updateTag: Pick<Tag, "slug" | "approved">
-    & { category?: Pick<TagCategory, "slug"> };
+    & { category?: Pick<TagCategory, "slug" | "color"> | null };
 };
 
 export type UpdateTagArgs = {
@@ -30,6 +30,7 @@ mutation UpdateTag(
     approved
     category {
       slug
+      color
     }
   }
 }

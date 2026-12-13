@@ -1,8 +1,9 @@
 # Web E2E Tests
 
-This package runs the shared Playwright suite against the four web frontends:
+This package runs the shared Playwright suite against five web frontends:
 
 - `web-nuxt`
+- `web-qwik`
 - `web-solid`
 - `web-svelte`
 - `web-tanstack-react`
@@ -11,7 +12,7 @@ The test target builds the applications first, starts their production server
 outputs with Bun on separate ports, and prepares the local PostgreSQL database with
 migrations and seed data.
 
-Run the full suite with (Turborepo builds all four applications first):
+Run the full suite with (Turborepo builds all five applications first):
 
 ```sh
 bun run turbo run test --filter=web-e2e

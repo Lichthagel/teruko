@@ -2,31 +2,9 @@ import { execFileSync, spawn } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { apps } from "./apps";
 
 const workspacePath = fileURLToPath(new URL("../..", import.meta.url));
-
-const apps = [
-  {
-    args: [".output/server/index.mjs"],
-    cwd: "apps/web-nuxt",
-    port: 3100,
-  },
-  {
-    args: ["server.ts"],
-    cwd: "apps/web-solid",
-    port: 3101,
-  },
-  {
-    args: ["build/index.js"],
-    cwd: "apps/web-svelte",
-    port: 3102,
-  },
-  {
-    args: [".output/server/index.mjs"],
-    cwd: "apps/web-tanstack-react",
-    port: 3103,
-  },
-] as const;
 
 const run = (args: string[]) => {
   execFileSync("bun", args, {
@@ -73,9 +51,9 @@ const globalSetup = async () => {
     ]);
   }
 
-  const servers = apps.map(({ args, cwd, port }) => {
+  const servers = apps.map(({ args, name, port }) => {
     const server = spawn("bun", args, {
-      cwd: path.join(workspacePath, cwd),
+      cwd: path.join(workspacePath, "apps", name),
       detached: true,
       env: {
         ...process.env,
