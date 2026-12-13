@@ -18,6 +18,10 @@ const apps = [
     name: "web-tanstack-react",
     port: 3103,
   },
+  {
+    name: "web-qwik",
+    port: 3104,
+  },
 ] as const;
 
 const browsers = [

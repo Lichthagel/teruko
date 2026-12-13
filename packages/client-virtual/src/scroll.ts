@@ -17,8 +17,8 @@ type GallerySnapshot<T = unknown> = {
 const snapshots = new Map<string, GallerySnapshot>();
 let pendingSnapshotKey: string | undefined;
 
-export const captureGalleryAnchor = (event: MouseEvent): GalleryAnchor | undefined => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+export const captureGalleryAnchor = (event: MouseEvent, defaultPrevented = event.defaultPrevented): GalleryAnchor | undefined => {
+  if (defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
     return;
   }
   const gallery = event.target instanceof Element && event.target.closest("[data-gallery]");

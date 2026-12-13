@@ -1,0 +1,253 @@
+import type { NoSerialize } from "@qwik.dev/core";
+import type { ImagesResult } from "client-graphql/snippets";
+import type { Page } from "client-virtual";
+import type { ImageExt, ImageSort } from "models";
+import { $, component$, noSerialize, useSignal, useStore, useVisibleTask$ } from "@qwik.dev/core";
+import { useLocation, useNavigate } from "@qwik.dev/router";
+import filters from "client-css/m/filters.module.css";
+import styles from "client-css/m/gallery.module.css";
+import status from "client-css/m/status.module.css";
+import { urqlClient } from "client-graphql";
+import { Images, TagSuggestions } from "client-graphql/snippets";
+import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, mergeGalleryPage, readGallery, readGalleryFilters, restoreGalleryScroll, saveGallery, saveGalleryFilters } from "client-virtual";
+
+import { TagEditor } from "../tag-editor";
+
+type Edge = ImagesResult["images"]["edges"][number];
+
+export const head = { title: "てる子" };
+
+export default component$(() => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const element = useSignal<HTMLDivElement>();
+  const layout = useSignal(emptyLayout);
+  const virtualizer = useSignal<NoSerialize<GalleryVirtualizer<ImageExt>>>();
+  const state = useStore({
+    sort: "NEWEST" as ImageSort,
+    tags: [] as string[],
+    ready: false,
+    loading: false,
+    error: "",
+  });
+  const page = useSignal<Page<Edge>>({ edges: [], hasNextPage: false });
+  const query = useSignal("");
+  const suggestions = useSignal<string[]>([]);
+  const restoredPage = useSignal(0);
+  const addTag = $((slug: string) => {
+    slug = slug.trim();
+    if (slug && !state.tags.includes(slug))
+      state.tags = [...state.tags, slug];
+    query.value = "";
+  });
+
+  useVisibleTask$(({ cleanup }) => {
+    const saved = readGalleryFilters();
+    if (saved) {
+      state.tags = saved.tags;
+      state.sort = saved.sort;
+    }
+    const tag = location.url.searchParams.get("tag");
+    if (tag) {
+      state.tags = [tag];
+      window.history.replaceState(window.history.state, "", "/");
+    }
+    const instance = new GalleryVirtualizer<ImageExt>((value) => {
+      layout.value = value;
+    });
+    virtualizer.value = noSerialize(instance);
+    cleanup(instance.mount(element.value!));
+    const restoreCachedPage = (event: PageTransitionEvent) => {
+      if (event.persisted)
+        restoredPage.value++;
+    };
+    // Back can interrupt detail navigation before the gallery is unmounted.
+    const restoreCurrentEntry = () => {
+      if (window.location.pathname === "/")
+        restoredPage.value++;
+    };
+    window.addEventListener("pageshow", restoreCachedPage);
+    window.addEventListener("popstate", restoreCurrentEntry);
+    cleanup(() => {
+      window.removeEventListener("pageshow", restoreCachedPage);
+      window.removeEventListener("popstate", restoreCurrentEntry);
+    });
+    state.ready = true;
+  }, { strategy: "document-ready" });
+
+  useVisibleTask$(({ track, cleanup }) => {
+    const ready = track(() => state.ready);
+    track(restoredPage);
+    const tags = track(() => [...state.tags]);
+    const sort = track(() => state.sort);
+    const instance = virtualizer.value;
+    if (!ready || !instance)
+      return;
+
+    saveGalleryFilters(tags, sort);
+    const saved = readGallery<Edge>(tags, sort);
+    let active = true;
+    let pending = false;
+    let restoreFrame = 0;
+    let stopRestoring: (() => void) | undefined;
+    const update = (value: Page<Edge>, padding = 0) => {
+      page.value = value;
+      instance.setImages(value.edges.map(edge => edge.node), padding);
+    };
+    const load = async (cursor?: string) => {
+      if (pending)
+        return;
+      pending = true;
+      state.loading = true;
+      state.error = "";
+      const oldest = sort === "OLDEST";
+      try {
+        const result = await urqlClient.query(Images, {
+          tags,
+          after: oldest ? null : cursor,
+          before: oldest ? cursor : null,
+          first: oldest ? null : 20,
+          last: oldest ? 20 : null,
+          random: sort === "RANDOM",
+        }, { requestPolicy: "network-only" }).toPromise();
+        if (!active)
+          return;
+        if (result.error || !result.data)
+          throw result.error ?? new Error("Unable to load images");
+        const { edges, pageInfo } = result.data.images;
+        const unique = [
+          ...new Map(edges.map(edge => [edge.node.id, edge])).values(),
+        ];
+        update(mergeGalleryPage(page.value, unique, oldest ? pageInfo.hasPreviousPage : pageInfo.hasNextPage, cursor));
+      } catch (error) {
+        if (active)
+          state.error = String(error);
+      } finally {
+        pending = false;
+        if (active)
+          state.loading = false;
+      }
+    };
+    if (saved) {
+      state.loading = false;
+      state.error = "";
+      update(saved.page, saved.anchor.top);
+      const index = saved.page.edges.findIndex(edge => String(edge.node.id) === saved.anchor.id);
+      if (index >= 0) {
+        const restore = () => {
+          if (location.isNavigating) {
+            restoreFrame = requestAnimationFrame(restore);
+          } else {
+            stopRestoring = restoreGalleryScroll(instance, index, saved.anchor.top);
+          }
+        };
+        restoreFrame = requestAnimationFrame(restore);
+      }
+    } else {
+      update({ edges: [], hasNextPage: false });
+      void load();
+    }
+    const check = () => {
+      if (!active || !page.value.hasNextPage || state.error)
+        return;
+      const { items, columns } = layout.value;
+      const { edges } = page.value;
+      if (isNearGalleryEnd(items.at(-1)?.index, edges.length, columns))
+        void load(edges.at(-1)?.cursor);
+    };
+    window.addEventListener("scroll", check, { passive: true });
+    const pagination = window.setInterval(check, 250);
+    const refresh = sort === "NEWEST"
+      ? window.setInterval(() => void load(), 30000)
+      : undefined;
+    cleanup(() => {
+      active = false;
+      cancelAnimationFrame(restoreFrame);
+      stopRestoring?.();
+      window.removeEventListener("scroll", check);
+      window.clearInterval(pagination);
+      window.clearInterval(refresh);
+    });
+  }, { strategy: "document-ready" });
+
+  useVisibleTask$(({ track, cleanup }) => {
+    const text = track(query).trim();
+    suggestions.value = [];
+    if (!text)
+      return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      const result = await urqlClient.query(TagSuggestions, { query: text }).toPromise();
+      if (active && query.value.trim() === text)
+        suggestions.value = result.data?.tagSuggestions.map(tag => tag.slug) ?? [];
+    }, 150);
+    cleanup(() => {
+      active = false;
+      clearTimeout(timer);
+    });
+  });
+
+  return (
+    <main class="container">
+      <form class={filters.filters} preventdefault:submit onSubmit$={() => addTag(query.value)}>
+        <input aria-label="Search tags" placeholder="Add tag" bind:value={query} />
+        <button type="submit">Add tag</button>
+        <select aria-label="Sort" value={state.sort} onChange$={(_, select) => { state.sort = select.value as ImageSort; }}>
+          <option value="NEWEST">newest</option>
+          <option value="OLDEST">oldest</option>
+          <option value="RANDOM">random</option>
+        </select>
+        {suggestions.value.map(slug => <button key={slug} type="button" onClick$={() => addTag(slug)}>{slug}</button>)}
+        {state.tags.map(slug => (
+          <div class={filters["tag-query"]} key={slug}>
+            <span>{slug}</span>
+            <TagEditor slug={slug} />
+            <button type="button" aria-label={`Remove ${slug}`} onClick$={() => { state.tags = state.tags.filter(tag => tag !== slug); }}>×</button>
+          </div>
+        ))}
+      </form>
+      <div class={styles.gallery} ref={element} style={{ height: `${layout.value.height}px` }} data-gallery data-gallery-count={page.value.edges.length}>
+        {layout.value.items.map((item) => {
+          const image = page.value.edges[item.index]?.node;
+          if (!image || image.id !== item.key)
+            return null;
+          const { columns, gap, scrollMargin } = layout.value;
+          return (
+            <div
+              key={image.id}
+              class={styles["virtual-item"]}
+              data-index={item.index}
+              data-image-id={image.id}
+              style={{
+                width: `calc(${100 / columns}% - ${gap * (columns - 1) / columns}px)`,
+                left: `calc(${item.lane * 100 / columns}% + ${item.lane * gap / columns}px)`,
+                transform: `translateY(${item.start - scrollMargin}px)`,
+              }}
+            >
+              <div class={styles.card}>
+                <a
+                  href={`/${image.id}`}
+                  preventdefault:click
+                  onClick$={(event, link) => {
+                    saveGallery(captureGalleryAnchor(event, false), [...state.tags], state.sort, page.value);
+                    return navigate(link.pathname);
+                  }}
+                >
+                  <div class={styles["image-container"]}>
+                    <img alt={image.title ?? image.filename} height={image.height} width={image.width} src={`/img/${encodeURIComponent(image.filename)}`} />
+                    {image.title && <div>{image.title}</div>}
+                  </div>
+                </a>
+                <div class={styles["tag-list"]}>
+                  {image.tags?.filter(tag => !tag.slug.startsWith("artist_")).map(tag => <button key={tag.slug} type="button" style={{ backgroundColor: tag.category?.color ?? "gray" }} onClick$={() => { state.tags = [tag.slug]; }}>{tag.slug}</button>)}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {state.error && <p role="alert">{state.error}</p>}
+      <div class={[status.bar, state.loading && status.busy, !!state.error && status.error]} />
+    </main>
+  );
+});

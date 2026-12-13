@@ -26,6 +26,11 @@ const apps = [
     cwd: "apps/web-tanstack-react",
     port: 3103,
   },
+  {
+    args: ["build/server/entry.bun.js"],
+    cwd: "apps/web-qwik",
+    port: 3104,
+  },
 ] as const;
 
 const run = (args: string[]) => {

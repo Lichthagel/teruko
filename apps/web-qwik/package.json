@@ -1,0 +1,30 @@
+{
+  "name": "web-qwik",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "vite build && vite build --mode ssr",
+    "check": "tsc --noEmit",
+    "dev": "bun --bun vite --port 3000",
+    "start": "bun build/server/entry.bun.js"
+  },
+  "dependencies": {
+    "@qwik.dev/core": "catalog:",
+    "@qwik.dev/router": "catalog:",
+    "client-css": "workspace:*",
+    "client-graphql": "workspace:*",
+    "client-virtual": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "models": "workspace:*",
+    "server-db": "workspace:*",
+    "server-env": "workspace:*",
+    "server-graphql": "workspace:*",
+    "sharp": "catalog:"
+  },
+  "devDependencies": {
+    "bun-types": "catalog:",
+    "tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}
