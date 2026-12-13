@@ -9,7 +9,7 @@ import { qwikRouter } from "@qwik.dev/router/vite";
 import { transform } from "@svgr/core";
 import Icons from "unplugin-icons/vite";
 import { defineConfig } from "vite";
-import { needsGraphqlOrigin } from "./src/graphql-origin";
+import { needsGraphqlOrigin } from "./src/server/graphql-origin";
 
 const require = createRequire(import.meta.url);
 const lucideIcons = new URL("./icons/", pathToFileURL(require.resolve("lucide-static/package.json")));

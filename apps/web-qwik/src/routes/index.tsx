@@ -16,9 +16,9 @@ import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd
 import ArrowDownNarrowWide from "~icons/lucide/arrow-down-narrow-wide";
 import ListX from "~icons/lucide/list-x";
 
-import { ScrollButtons } from "../scroll-buttons";
-import { TagFilter } from "../tag-editor";
-import { TagSearch } from "../tag-search";
+import { ScrollButtons } from "../components/scroll-buttons";
+import { TagFilter } from "../components/tag-editor";
+import { TagSearch } from "../components/tag-search";
 import galleryErrorStyles from "./gallery-error.module.css";
 
 type Edge = ImagesResult["images"]["edges"][number];

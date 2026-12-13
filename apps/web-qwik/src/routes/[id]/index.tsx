@@ -14,7 +14,7 @@ import BadgeCheck from "~icons/lucide/badge-check";
 import ChevronLeft from "~icons/lucide/chevron-left";
 import ChevronRight from "~icons/lucide/chevron-right";
 import Download from "~icons/lucide/download";
-import { parseImageId } from "../../image-id";
+import { parseImageId } from "../../server/image-id";
 
 export const useImage = routeLoader$(async ({ params, status }) => {
   const id = parseImageId(params.id);

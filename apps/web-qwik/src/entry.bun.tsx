@@ -5,7 +5,7 @@ import { createQwikRouter } from "@qwik.dev/router/middleware/bun";
 import { ensureDatabaseReady } from "server-db";
 import { MAX_REQUEST_BODY_SIZE } from "server-graphql";
 import render from "./entry.ssr";
-import { needsGraphqlOrigin } from "./graphql-origin";
+import { needsGraphqlOrigin } from "./server/graphql-origin";
 
 const clientRoot = `${import.meta.dir}/../../dist`;
 
