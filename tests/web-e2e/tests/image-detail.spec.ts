@@ -316,30 +316,39 @@ test.describe("image detail", () => {
   test("keeps the loading bar visible until the incoming image settles without a transition", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
-    const target = await cards.nth(1).getAttribute("href");
-    const src = await cards.nth(1).locator("img").getAttribute("src");
-    await cards.first().click();
-    const viewer = page.locator("[data-image-id][aria-busy]");
-    await expect(viewer.locator("img")).toBeVisible();
-
+    let selectImage!: (src: string | null) => void;
+    const selectedImage = new Promise<string | null>((resolve) => {
+      selectImage = resolve;
+    });
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.route(src!, async (route) => {
-      await pending;
-      await route.abort();
+    // Intercept the gallery request too, so no browser can reuse an already loaded image.
+    await page.route("**/img/*", async (route) => {
+      if (new URL(route.request().url()).pathname === await selectedImage) {
+        await pending;
+        await route.abort();
+      } else {
+        await route.continue();
+      }
     });
     const loadingBar = page.locator("div[class*='_bar_'][class*='_busy_']");
     try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+      const target = await cards.nth(1).getAttribute("href");
+      selectImage(await cards.nth(1).locator("img").getAttribute("src"));
+      await cards.first().click();
+      const viewer = page.locator("[data-image-id][aria-busy]");
+      await expect(viewer.locator("img")).toBeVisible();
       await page.keyboard.press("ArrowRight");
       await expect(page).toHaveURL(target!);
       await expect(viewer).toHaveAttribute("data-image-id", target!.slice(1));
       await expect(viewer).toHaveAttribute("aria-busy", "false");
       await expect(loadingBar).toBeVisible();
     } finally {
+      selectImage(null);
       release();
     }
     await expect(loadingBar).toHaveCount(0);
