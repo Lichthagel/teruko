@@ -21,6 +21,7 @@ import LoaderCircle from "~icons/lucide/loader-circle";
 import Search from "~icons/lucide/search";
 import { ScrollButtons } from "../scroll-buttons";
 import { TagFilter } from "../tag-editor";
+import galleryErrorStyles from "./gallery-error.module.css";
 
 type Edge = ImagesResult["images"]["edges"][number];
 
@@ -339,11 +340,9 @@ export default component$(() => {
         })}
       </div>
       {state.error && (
-        <div class={errorStyles.backdrop}>
-          <div class={errorStyles.content}>
-            <p role="alert">{state.error}</p>
-            <button class={button.button} type="button" onClick$={() => retry.value?.()}>Retry</button>
-          </div>
+        <div class={[errorStyles.content, galleryErrorStyles.banner]}>
+          <p role="alert">{state.error}</p>
+          <button class={button.button} type="button" onClick$={() => retry.value?.()}>Retry</button>
         </div>
       )}
       <div class={[status.bar, state.loading && status.busy, !!state.error && status.error]} />
