@@ -1,4 +1,5 @@
 import type { NoSerialize } from "@qwik.dev/core";
+import type { DocumentHeadProps } from "@qwik.dev/router";
 import type { ImageResult } from "client-graphql/snippets";
 import { component$, noSerialize, useSignal, useVisibleTask$ } from "@qwik.dev/core";
 import { routeLoader$, useLocation, useNavigate } from "@qwik.dev/router";
@@ -32,7 +33,7 @@ export const useImage = routeLoader$(async ({ params, status }) => {
   return null;
 });
 
-export const head = ({ resolveValue }: import("@qwik.dev/router").DocumentHeadProps) => {
+export const head = ({ resolveValue }: DocumentHeadProps) => {
   const image = resolveValue(useImage);
   return {
     title: image?.title
