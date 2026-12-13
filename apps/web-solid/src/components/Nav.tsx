@@ -1,7 +1,11 @@
 import { Plus } from "@lucide/solid";
+import { useIsRouting } from "@solidjs/router";
 import styles from "client-css/m/nav.module.css";
+import { StatusBar } from "./status/StatusBar";
 
 const Nav = () => {
+  const isRouting = useIsRouting();
+
   return (
     <div class={styles.bar}>
       <div class={`container ${styles.content}`}>
@@ -14,6 +18,7 @@ const Nav = () => {
           </a>
         </div>
       </div>
+      <StatusBar fetching={isRouting()} />
     </div>
   );
 };

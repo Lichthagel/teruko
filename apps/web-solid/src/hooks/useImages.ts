@@ -104,7 +104,7 @@ export const useImages = (tags: Accessor<readonly string[]>, sort: Accessor<Imag
     setPage(saved?.page ?? { edges: [], hasNextPage: true });
     if (!saved) {
       newQuery(currentTags, currentSort);
-    } else if (currentSort === "NEWEST" && !fetching()) {
+    } else if (currentSort === "NEWEST") {
       scheduleRefresh(currentTags, currentSort);
     }
     return () => {
