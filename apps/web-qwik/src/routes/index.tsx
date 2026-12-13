@@ -13,7 +13,9 @@ import { urqlClient } from "client-graphql";
 import { Images, TagSuggestions } from "client-graphql/snippets";
 import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, mergeGalleryPage, readGallery, readGalleryFilters, restoreGalleryScroll, saveGallery, saveGalleryFilters } from "client-virtual";
 
-import { TagEditor } from "../tag-editor";
+import { Icon } from "../icon";
+import { ScrollButtons } from "../scroll-buttons";
+import { TagFilter } from "../tag-editor";
 
 type Edge = ImagesResult["images"]["edges"][number];
 
@@ -36,6 +38,7 @@ export default component$(() => {
   const query = useSignal("");
   const suggestions = useSignal<TagSuggestionsResult["tagSuggestions"]>([]);
   const activeSuggestion = useSignal(0);
+  const searchLoading = useSignal(false);
   const restoredPage = useSignal(0);
   const addTag = $((slug: string) => {
     slug = slug.trim();
@@ -43,6 +46,7 @@ export default component$(() => {
       state.tags = [...state.tags, slug];
     query.value = "";
     suggestions.value = [];
+    searchLoading.value = false;
     activeSuggestion.value = 0;
   });
 
@@ -178,13 +182,16 @@ export default component$(() => {
   useVisibleTask$(({ track, cleanup }) => {
     const text = track(query).trim();
     suggestions.value = [];
+    searchLoading.value = text.length >= 3;
     if (text.length < 3)
       return;
     let active = true;
     const timer = setTimeout(async () => {
       const result = await urqlClient.query(TagSuggestions, { query: text }).toPromise();
-      if (active && query.value.trim() === text)
+      if (active && query.value.trim() === text) {
         suggestions.value = result.data?.tagSuggestions ?? [];
+        searchLoading.value = false;
+      }
     }, 150);
     cleanup(() => {
       active = false;
@@ -194,16 +201,24 @@ export default component$(() => {
 
   return (
     <main class="container">
-      <form
-        class={filters.main}
-        preventdefault:submit
-        onSubmit$={() => {
-          const selected = suggestions.value[activeSuggestion.value];
-          if (selected)
-            return addTag(selected.slug);
-        }}
-      >
-        <div class={search["search-container"]}>
+      <div class={filters.main}>
+        {state.tags.length > 0 && (
+          <div class={filters["tag-container"]}>
+            {state.tags.map(slug => <TagFilter key={slug} slug={slug} onRemove$={() => { state.tags = state.tags.filter(tag => tag !== slug); }} />)}
+            <div class={[filters["tag-query"], filters.reset]}>
+              <button type="button" aria-label="Clear tag filters" onClick$={() => { state.tags = []; }}><Icon name="reset" /></button>
+            </div>
+          </div>
+        )}
+        <form
+          class={search["search-container"]}
+          preventdefault:submit
+          onSubmit$={() => {
+            const selected = suggestions.value[activeSuggestion.value];
+            if (selected)
+              return addTag(selected.slug);
+          }}
+        >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.35-4.35" />
@@ -231,6 +246,7 @@ export default component$(() => {
               }
             }}
           />
+          {searchLoading.value && <div class={search["suggestions-loading"]} role="status" aria-label="Loading tag suggestions"><Icon name="loading" class={search.icon} /></div>}
           {suggestions.value.length > 0 && (
             <ul class={search["suggestions-container"]}>
               {suggestions.value.map((tag, index) => {
@@ -252,7 +268,7 @@ export default component$(() => {
               })}
             </ul>
           )}
-        </div>
+        </form>
         <div class={selectStyles.select}>
           <svg class={selectStyles.icon} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m3 16 4 4 4-4M7 20V4m7 0h4m-4 4h6m-6 4h8" />
@@ -263,14 +279,7 @@ export default component$(() => {
             <option value="RANDOM">random</option>
           </select>
         </div>
-        {state.tags.map(slug => (
-          <div class={filters["tag-query"]} key={slug}>
-            <span>{slug}</span>
-            <TagEditor slug={slug} />
-            <button type="button" aria-label={`Remove ${slug}`} onClick$={() => { state.tags = state.tags.filter(tag => tag !== slug); }}>×</button>
-          </div>
-        ))}
-      </form>
+      </div>
       <div class={styles.gallery} ref={element} style={{ height: `${layout.value.height}px` }} data-gallery data-gallery-count={page.value.edges.length}>
         {layout.value.items.map((item) => {
           const image = page.value.edges[item.index]?.node;
@@ -313,6 +322,7 @@ export default component$(() => {
       </div>
       {state.error && <p role="alert">{state.error}</p>}
       <div class={[status.bar, state.loading && status.busy, !!state.error && status.error]} />
+      <ScrollButtons />
     </main>
   );
 });

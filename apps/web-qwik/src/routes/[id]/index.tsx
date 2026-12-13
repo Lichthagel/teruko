@@ -6,6 +6,7 @@ import status from "client-css/m/status.module.css";
 import { createUrqlClient, urqlClient } from "client-graphql";
 import { Image, loadNextImages } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
+import { Icon } from "../../icon";
 
 export const useImage = routeLoader$(async ({ params, url, status }) => {
   const id = Number(params.id);
@@ -99,8 +100,8 @@ export default component$(() => {
           />
           {progress.value?.canNext && <button class={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onClick$={() => controller.value?.next()} />}
         </div>
-        {progress.value?.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick$={() => controller.value?.previous()}>‹</button>}
-        {progress.value?.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick$={() => controller.value?.next()}>›</button>}
+        {progress.value?.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick$={() => controller.value?.previous()}><Icon name="left" /></button>}
+        {progress.value?.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick$={() => controller.value?.next()}><Icon name="right" /></button>}
         <span role="status">{progress.value?.error}</span>
       </div>
       <div class="container">
@@ -137,6 +138,7 @@ export default component$(() => {
           {current.tags?.map(tag => (
             <button key={tag.slug} class={styles["tag-chip"]} style={{ backgroundColor: tag.category?.color ?? undefined }} type="button" onClick$={() => navigate(`/?tag=${encodeURIComponent(tag.slug)}`)}>
               <span>{tag.slug}</span>
+              {tag.approved && <Icon name="approved" size={16} />}
             </button>
           ))}
         </div>

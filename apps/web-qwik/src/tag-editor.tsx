@@ -1,32 +1,54 @@
-import type { TagEditResult } from "client-graphql/snippets";
-import { component$, useSignal } from "@qwik.dev/core";
+import type { QRL } from "@qwik.dev/core";
+import type { TagEditResult, TagResult } from "client-graphql/snippets";
+import { component$, useSignal, useVisibleTask$ } from "@qwik.dev/core";
+import button from "client-css/m/button.module.css";
+import dialogStyles from "client-css/m/dialog.module.css";
+import filters from "client-css/m/filters.module.css";
+import input from "client-css/m/input.module.css";
+import select from "client-css/m/select.module.css";
+import tagStyles from "client-css/m/tag.module.css";
 import { urqlClient } from "client-graphql";
-import { TagEdit, UpdateTag } from "client-graphql/snippets";
+import { Tag, TagEdit, UpdateTag } from "client-graphql/snippets";
+import { Icon } from "./icon";
 
-export const TagEditor = component$<{ slug: string }>(({ slug }) => {
+export const TagFilter = component$<{ slug: string; onRemove$: QRL<() => void> }>(({ slug, onRemove$ }) => {
   const dialog = useSignal<HTMLDialogElement>();
   const data = useSignal<TagEditResult>();
   const error = useSignal("");
   const busy = useSignal(false);
+  const tag = useSignal<TagResult["tag"]>();
+
+  useVisibleTask$(({ cleanup }) => {
+    const subscription = urqlClient.query(Tag, { slug }).subscribe((result) => {
+      tag.value = result.data?.tag;
+    });
+    cleanup(() => subscription.unsubscribe());
+  });
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={`Edit ${slug}`}
-        onClick$={async () => {
-          data.value = undefined;
-          error.value = "";
-          dialog.value?.showModal();
-          const result = await urqlClient.query(TagEdit, { slug }, { requestPolicy: "network-only" }).toPromise();
-          data.value = result.data;
-          error.value = result.error?.message ?? "";
-        }}
-      >
-        Edit
-      </button>
-      <dialog ref={dialog} aria-label={`Edit ${slug}`}>
+      <div class={filters["tag-query"]} style={{ backgroundColor: tag.value?.category?.color ?? undefined }}>
+        <span>{slug}</span>
+        {tag.value?.approved && <Icon name="approved" size={16} />}
+        <button
+          type="button"
+          aria-label={`Edit ${slug}`}
+          onClick$={async () => {
+            data.value = undefined;
+            error.value = "";
+            dialog.value?.showModal();
+            const result = await urqlClient.query(TagEdit, { slug }, { requestPolicy: "network-only" }).toPromise();
+            data.value = result.data;
+            error.value = result.error?.message ?? "";
+          }}
+        >
+          <Icon name="edit" />
+        </button>
+        <button type="button" aria-label={`Remove ${slug}`} onClick$={onRemove$}><Icon name="close" /></button>
+      </div>
+      <dialog class={[dialogStyles.dialog, tagStyles["tag-dialog"]]} ref={dialog} aria-label={`Edit ${slug}`}>
         <form
+          class={tagStyles.content}
           preventdefault:submit
           onSubmit$={async (_, form) => {
             if (busy.value)
@@ -49,25 +71,27 @@ export const TagEditor = component$<{ slug: string }>(({ slug }) => {
             <>
               <label>
                 Tag
-                <input name="slug" value={slug} required />
+                <div class={input.container}><input name="slug" value={slug} required /></div>
               </label>
               <label>
                 Category
-                <select name="category">
-                  <option value="">None</option>
-                  {data.value.tagCategories.map(category => <option key={category.slug} value={category.slug} selected={category.slug === data.value?.tag?.category?.slug}>{category.slug}</option>)}
-                </select>
+                <div class={select.select}>
+                  <select name="category">
+                    <option value="">None</option>
+                    {data.value.tagCategories.map(category => <option key={category.slug} value={category.slug} selected={category.slug === data.value?.tag?.category?.slug}>{category.slug}</option>)}
+                  </select>
+                </div>
               </label>
               <label>
                 <input name="approved" type="checkbox" checked={data.value.tag?.approved} />
                 {" "}
                 Approved
               </label>
-              <button type="submit" disabled={busy.value}>Save</button>
+              <button class={button.button} type="submit" disabled={busy.value}>Save</button>
             </>
           )}
           {error.value && <p role="alert">{error.value}</p>}
-          <button type="button" onClick$={() => dialog.value?.close()}>Close</button>
+          <button class={button.button} type="button" onClick$={() => dialog.value?.close()}>Close</button>
         </form>
       </dialog>
     </>
