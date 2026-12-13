@@ -313,6 +313,38 @@ test.describe("image detail", () => {
     await expect(loadingBar).toHaveCount(0);
   });
 
+  test("keeps the loading bar visible until the incoming image settles without a transition", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const cards = page.locator("[data-gallery] [data-index] a:has(img)");
+    const target = await cards.nth(1).getAttribute("href");
+    const src = await cards.nth(1).locator("img").getAttribute("src");
+    await cards.first().click();
+    const viewer = page.locator("[data-image-id][aria-busy]");
+    await expect(viewer.locator("img")).toBeVisible();
+
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(src!, async (route) => {
+      await pending;
+      await route.abort();
+    });
+    const loadingBar = page.locator("div[class*='_bar_'][class*='_busy_']");
+    try {
+      await page.keyboard.press("ArrowRight");
+      await expect(page).toHaveURL(target!);
+      await expect(viewer).toHaveAttribute("data-image-id", target!.slice(1));
+      await expect(viewer).toHaveAttribute("aria-busy", "false");
+      await expect(loadingBar).toBeVisible();
+    } finally {
+      release();
+    }
+    await expect(loadingBar).toHaveCount(0);
+  });
+
   test("does not invent a navigation order for a direct detail link", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.route("**/img/*", route => route.fulfill({

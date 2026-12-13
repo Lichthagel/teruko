@@ -6,7 +6,7 @@
   import { getContextClient, queryStore } from "@urql/svelte";
   import styles from "client-css/m/imagepage.module.css";
   import { Image, loadNextImages } from "client-graphql/snippets";
-  import { createImageNavigation, detailImageLoaded } from "client-virtual";
+  import { createImageNavigation } from "client-virtual";
   import { onMount } from "svelte";
   import ErrorMessage from "#lib/components/status/ErrorMessage.svelte";
   import StatusBar from "#lib/components/status/StatusBar.svelte";
@@ -59,7 +59,8 @@
         alt={image.title ?? image.filename}
         class={styles.image}
         height={image.height}
-        onload={event => detailImageLoaded(image.id, event.currentTarget)}
+        onload={event => navigation.imageLoaded(image.id, event.currentTarget)}
+        onerror={() => navigation.imageSettled(image.id)}
         src={`/img/${image.filename}`}
         width={image.width}
       />
@@ -154,4 +155,4 @@
   <ErrorMessage title="Not Found" />
 {/if}
 
-<StatusBar error={!!$result.error} fetching={$result.fetching || navigationState.loading} />
+<StatusBar error={!!$result.error} fetching={$result.fetching || navigationState.loading || navigation.isImageLoading(image?.id, progress)} />

@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "@solidjs/router";
 import styles from "client-css/m/imagepage.module.css";
 import { urqlClient } from "client-graphql";
 import { Image, loadNextImages } from "client-graphql/snippets";
-import { createImageNavigation, detailImageLoaded } from "client-virtual";
+import { createImageNavigation } from "client-virtual";
 import { createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import { StatusBar } from "../components/status/StatusBar";
 import TagChip from "../components/TagChip";
@@ -45,6 +45,9 @@ export default () => {
 
   const image = createMemo(() => result().data?.image);
   const fileExt = createMemo(() => image()?.filename.split(".").pop());
+  const loadingImageId = () => result().fetching
+    ? params.id
+    : image()?.id;
 
   return (
     <>
@@ -65,7 +68,15 @@ export default () => {
         <div class={styles["image-action"]}>
           <Show when={image()}>
             {current => (
-              <img alt={current().title ?? current().filename} class={styles.image} height={current().height} onLoad={event => detailImageLoaded(current().id, event.currentTarget)} src={`/img/${current().filename}`} width={current().width} />
+              <img
+                alt={current().title ?? current().filename}
+                class={styles.image}
+                height={current().height}
+                onLoad={event => navigation.imageLoaded(current().id, event.currentTarget)}
+                onError={() => navigation.imageSettled(current().id)}
+                src={`/img/${current().filename}`}
+                width={current().width}
+              />
             )}
           </Show>
           <Show when={navigationState().canNext}>
@@ -153,7 +164,7 @@ export default () => {
           )}
         </Match>
       </Switch>
-      <StatusBar fetching={navigationState().loading} />
+      <StatusBar fetching={navigationState().loading || navigation.isImageLoading(loadingImageId(), progress())} />
     </>
   );
 };

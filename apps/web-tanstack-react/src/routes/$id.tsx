@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import styles from "client-css/m/imagepage.module.css";
 import { Image, loadNextImages } from "client-graphql/snippets";
-import { createImageNavigation, detailImageLoaded } from "client-virtual";
+import { createImageNavigation } from "client-virtual";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useClient, useQuery } from "urql";
@@ -48,7 +48,7 @@ const ImagePage = () => {
     return (
       <>
         missing
-        <StatusBar fetching={navigationState.loading} />
+        <StatusBar fetching={navigationState.loading || (result.fetching && navigation.isImageLoading(id, progress))} />
       </>
     );
   }
@@ -61,7 +61,8 @@ const ImagePage = () => {
             alt={image.title ?? image.filename}
             className={styles.image}
             height={image.height}
-            onLoad={event => detailImageLoaded(image.id, event.currentTarget)}
+            onLoad={event => navigation.imageLoaded(image.id, event.currentTarget)}
+            onError={() => navigation.imageSettled(image.id)}
             src={`/img/${image.filename}`}
             width={image.width}
           />
@@ -135,7 +136,7 @@ const ImagePage = () => {
           })}
         </div>
       </div>
-      <StatusBar fetching={navigationState.loading} />
+      <StatusBar fetching={navigationState.loading || navigation.isImageLoading(image.id, progress)} />
     </div>
   );
 };

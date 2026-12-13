@@ -1,12 +1,12 @@
 import type { ImageSort } from "models";
 import type { Page } from "./page.js";
-import { canTransitionImage, transitionImage } from "./image-transition.js";
+import { canTransitionImage, detailImageLoaded, transitionImage } from "./image-transition.js";
 import { mergeGalleryPage } from "./page.js";
 import { getDetailGallery } from "./scroll.js";
 
 type GalleryEdge = { cursor: string; node: { id: string | number; filename: string } };
 
-export type ImageNavigationSnapshot = { loading: boolean; error: string };
+export type ImageNavigationSnapshot = { loading: boolean; error: string; pendingImageId?: number };
 
 export const createImageNavigation = <T extends GalleryEdge>(
   getId: () => number,
@@ -36,6 +36,12 @@ export const createImageNavigation = <T extends GalleryEdge>(
       canPrevious: position > 0,
       canNext: position >= 0 && (position < (gallery?.page.edges.length ?? 0) - 1 || !!gallery?.page.hasNextPage),
     };
+  };
+
+  const imageSettled = (id: string | number) => {
+    if (snapshot.pendingImageId === Number(id)) {
+      publish({ ...snapshot, pendingImageId: undefined });
+    }
   };
 
   const loadAfter = (cursor: string) => {
@@ -105,7 +111,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
       return;
     }
 
-    publish({ loading: true, error: "" });
+    publish({ ...snapshot, loading: true, error: "" });
     const currentId = getId();
     const requestGeneration = generation;
     const active = () => !disposed && generation === requestGeneration;
@@ -132,6 +138,7 @@ export const createImageNavigation = <T extends GalleryEdge>(
       const go = async () => {
         if (active() && currentId === getId()) {
           gallery.returnTo = String(id);
+          publish({ ...snapshot, pendingImageId: id });
           await navigate(id);
           if (active()) {
             detail.bind();
@@ -171,7 +178,11 @@ export const createImageNavigation = <T extends GalleryEdge>(
       }
     } finally {
       if (active()) {
-        publish({ loading: false, error });
+        publish({
+          loading: false,
+          error,
+          pendingImageId: error ? undefined : snapshot.pendingImageId,
+        });
         const queued = queuedDirection;
         queuedDirection = undefined;
         if (queued && !error) {
@@ -184,6 +195,12 @@ export const createImageNavigation = <T extends GalleryEdge>(
   return {
     getSnapshot: () => snapshot,
     getState,
+    isImageLoading: (id: string | number | undefined, progress = snapshot) => progress.pendingImageId === Number(id),
+    imageLoaded: (id: string | number, element: HTMLImageElement) => {
+      detailImageLoaded(id, element);
+      imageSettled(id);
+    },
+    imageSettled,
     subscribe: (listener: () => void) => {
       disposed = false;
       detail?.bind();
