@@ -1,15 +1,14 @@
 import type { NoSerialize } from "@qwik.dev/core";
-import type { ImagesResult } from "client-graphql/snippets";
+import type { ImagesResult, TagSuggestionsResult } from "client-graphql/snippets";
 import type { Page } from "client-virtual";
 import type { ImageExt, ImageSort } from "models";
 import { $, component$, noSerialize, useSignal, useStore, useVisibleTask$ } from "@qwik.dev/core";
 import { useLocation, useNavigate } from "@qwik.dev/router";
-import button from "client-css/m/button.module.css";
 import filters from "client-css/m/filters.module.css";
 import styles from "client-css/m/gallery.module.css";
-import input from "client-css/m/input.module.css";
 import selectStyles from "client-css/m/select.module.css";
 import status from "client-css/m/status.module.css";
+import search from "client-css/m/taginput.module.css";
 import { urqlClient } from "client-graphql";
 import { Images, TagSuggestions } from "client-graphql/snippets";
 import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, mergeGalleryPage, readGallery, readGalleryFilters, restoreGalleryScroll, saveGallery, saveGalleryFilters } from "client-virtual";
@@ -35,13 +34,16 @@ export default component$(() => {
   });
   const page = useSignal<Page<Edge>>({ edges: [], hasNextPage: false });
   const query = useSignal("");
-  const suggestions = useSignal<string[]>([]);
+  const suggestions = useSignal<TagSuggestionsResult["tagSuggestions"]>([]);
+  const activeSuggestion = useSignal(0);
   const restoredPage = useSignal(0);
   const addTag = $((slug: string) => {
     slug = slug.trim();
     if (slug && !state.tags.includes(slug))
       state.tags = [...state.tags, slug];
     query.value = "";
+    suggestions.value = [];
+    activeSuggestion.value = 0;
   });
 
   useVisibleTask$(({ cleanup }) => {
@@ -176,13 +178,13 @@ export default component$(() => {
   useVisibleTask$(({ track, cleanup }) => {
     const text = track(query).trim();
     suggestions.value = [];
-    if (!text)
+    if (text.length < 3)
       return;
     let active = true;
     const timer = setTimeout(async () => {
       const result = await urqlClient.query(TagSuggestions, { query: text }).toPromise();
       if (active && query.value.trim() === text)
-        suggestions.value = result.data?.tagSuggestions.map(tag => tag.slug) ?? [];
+        suggestions.value = result.data?.tagSuggestions ?? [];
     }, 150);
     cleanup(() => {
       active = false;
@@ -192,11 +194,65 @@ export default component$(() => {
 
   return (
     <main class="container">
-      <form class={filters.main} preventdefault:submit onSubmit$={() => addTag(query.value)}>
-        <div class={input.container}>
-          <input aria-label="Search tags" placeholder="Add tag" bind:value={query} />
+      <form
+        class={filters.main}
+        preventdefault:submit
+        onSubmit$={() => {
+          const selected = suggestions.value[activeSuggestion.value];
+          if (selected)
+            return addTag(selected.slug);
+        }}
+      >
+        <div class={search["search-container"]}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+          <input
+            aria-label="Search tags"
+            type="text"
+            placeholder="Search..."
+            value={query.value}
+            onInput$={(_, field) => {
+              suggestions.value = [];
+              activeSuggestion.value = 0;
+              query.value = field.value;
+            }}
+            onKeyDown$={(event) => {
+              if (event.key === "ArrowDown" && activeSuggestion.value < suggestions.value.length - 1)
+                activeSuggestion.value++;
+              if (event.key === "ArrowUp" && activeSuggestion.value > 0)
+                activeSuggestion.value--;
+              if (event.key === "Escape") {
+                query.value = "";
+                suggestions.value = [];
+                activeSuggestion.value = 0;
+                state.tags = [];
+              }
+            }}
+          />
+          {suggestions.value.length > 0 && (
+            <ul class={search["suggestions-container"]}>
+              {suggestions.value.map((tag, index) => {
+                const active = activeSuggestion.value === index;
+                const color = tag.category?.color ?? undefined;
+                return (
+                  <li
+                    key={tag.slug}
+                    class={active ? search.active : undefined}
+                    style={active
+                      ? { backgroundColor: color }
+                      : { color }}
+                    onMouseEnter$={() => { activeSuggestion.value = index; }}
+                    onClick$={() => addTag(tag.slug)}
+                  >
+                    {tag.slug}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
-        <button class={button.button} type="submit">Add tag</button>
         <div class={selectStyles.select}>
           <svg class={selectStyles.icon} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m3 16 4 4 4-4M7 20V4m7 0h4m-4 4h6m-6 4h8" />
@@ -207,7 +263,6 @@ export default component$(() => {
             <option value="RANDOM">random</option>
           </select>
         </div>
-        {suggestions.value.map(slug => <button key={slug} type="button" onClick$={() => addTag(slug)}>{slug}</button>)}
         {state.tags.map(slug => (
           <div class={filters["tag-query"]} key={slug}>
             <span>{slug}</span>
