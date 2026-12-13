@@ -9,7 +9,9 @@ import select from "client-css/m/select.module.css";
 import tagStyles from "client-css/m/tag.module.css";
 import { urqlClient } from "client-graphql";
 import { Tag, TagEdit, UpdateTag } from "client-graphql/snippets";
-import { Icon } from "./icon";
+import BadgeCheck from "~icons/lucide/badge-check";
+import Pencil from "~icons/lucide/pencil";
+import X from "~icons/lucide/x";
 
 export const TagFilter = component$<{ slug: string; onRemove$: QRL<() => void> }>(({ slug, onRemove$ }) => {
   const dialog = useSignal<HTMLDialogElement>();
@@ -29,7 +31,7 @@ export const TagFilter = component$<{ slug: string; onRemove$: QRL<() => void> }
     <>
       <div class={filters["tag-query"]} style={{ backgroundColor: tag.value?.category?.color ?? undefined }}>
         <span>{slug}</span>
-        {tag.value?.approved && <Icon name="approved" size={16} />}
+        {tag.value?.approved && <BadgeCheck aria-hidden="true" width="16" height="16" />}
         <button
           type="button"
           aria-label={`Edit ${slug}`}
@@ -42,9 +44,9 @@ export const TagFilter = component$<{ slug: string; onRemove$: QRL<() => void> }
             error.value = result.error?.message ?? "";
           }}
         >
-          <Icon name="edit" />
+          <Pencil aria-hidden="true" width="24" height="24" />
         </button>
-        <button type="button" aria-label={`Remove ${slug}`} onClick$={onRemove$}><Icon name="close" /></button>
+        <button type="button" aria-label={`Remove ${slug}`} onClick$={onRemove$}><X aria-hidden="true" width="24" height="24" /></button>
       </div>
       <dialog class={[dialogStyles.dialog, tagStyles["tag-dialog"]]} ref={dialog} aria-label={`Edit ${slug}`}>
         <form

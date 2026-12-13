@@ -12,8 +12,11 @@ import search from "client-css/m/taginput.module.css";
 import { urqlClient } from "client-graphql";
 import { Images, TagSuggestions } from "client-graphql/snippets";
 import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, mergeGalleryPage, readGallery, readGalleryFilters, restoreGalleryScroll, saveGallery, saveGalleryFilters } from "client-virtual";
+import ArrowDownNarrowWide from "~icons/lucide/arrow-down-narrow-wide";
+import ListX from "~icons/lucide/list-x";
 
-import { Icon } from "../icon";
+import LoaderCircle from "~icons/lucide/loader-circle";
+import Search from "~icons/lucide/search";
 import { ScrollButtons } from "../scroll-buttons";
 import { TagFilter } from "../tag-editor";
 
@@ -206,7 +209,7 @@ export default component$(() => {
           <div class={filters["tag-container"]}>
             {state.tags.map(slug => <TagFilter key={slug} slug={slug} onRemove$={() => { state.tags = state.tags.filter(tag => tag !== slug); }} />)}
             <div class={[filters["tag-query"], filters.reset]}>
-              <button type="button" aria-label="Clear tag filters" onClick$={() => { state.tags = []; }}><Icon name="reset" /></button>
+              <button type="button" aria-label="Clear tag filters" onClick$={() => { state.tags = []; }}><ListX aria-hidden="true" width="24" height="24" /></button>
             </div>
           </div>
         )}
@@ -219,10 +222,7 @@ export default component$(() => {
               return addTag(selected.slug);
           }}
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
+          <Search width="24" height="24" aria-hidden="true" />
           <input
             aria-label="Search tags"
             type="text"
@@ -246,7 +246,7 @@ export default component$(() => {
               }
             }}
           />
-          {searchLoading.value && <div class={search["suggestions-loading"]} role="status" aria-label="Loading tag suggestions"><Icon name="loading" class={search.icon} /></div>}
+          {searchLoading.value && <div class={search["suggestions-loading"]} role="status" aria-label="Loading tag suggestions"><LoaderCircle aria-hidden="true" width="24" height="24" class={search.icon} /></div>}
           {suggestions.value.length > 0 && (
             <ul class={search["suggestions-container"]}>
               {suggestions.value.map((tag, index) => {
@@ -270,9 +270,7 @@ export default component$(() => {
           )}
         </form>
         <div class={selectStyles.select}>
-          <svg class={selectStyles.icon} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m3 16 4 4 4-4M7 20V4m7 0h4m-4 4h6m-6 4h8" />
-          </svg>
+          <ArrowDownNarrowWide class={selectStyles.icon} width="24" height="24" aria-hidden="true" />
           <select aria-label="Sort" value={state.sort} onChange$={(_, select) => { state.sort = select.value as ImageSort; }}>
             <option value="NEWEST">newest</option>
             <option value="OLDEST">oldest</option>

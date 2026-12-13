@@ -1,6 +1,7 @@
 import { component$, useSignal, useVisibleTask$ } from "@qwik.dev/core";
 import styles from "client-css/m/scrollbuttons.module.css";
-import { Icon } from "./icon";
+import ChevronDown from "~icons/lucide/chevron-down";
+import ChevronUp from "~icons/lucide/chevron-up";
 
 export const ScrollButtons = component$(() => {
   const top = useSignal(false);
@@ -25,8 +26,8 @@ export const ScrollButtons = component$(() => {
 
   return (
     <div class={styles.buttons}>
-      <button class={!top.value && styles.hidden} type="button" aria-label="Scroll to top" onClick$={() => window.scrollTo({ behavior: "smooth", top: 0 })}><Icon name="up" /></button>
-      <button class={!bottom.value && styles.hidden} type="button" aria-label="Scroll to bottom" onClick$={() => window.scrollTo({ behavior: "smooth", top: document.body.scrollHeight })}><Icon name="down" /></button>
+      <button class={!top.value && styles.hidden} type="button" aria-label="Scroll to top" onClick$={() => window.scrollTo({ behavior: "smooth", top: 0 })}><ChevronUp aria-hidden="true" width="24" height="24" /></button>
+      <button class={!bottom.value && styles.hidden} type="button" aria-label="Scroll to bottom" onClick$={() => window.scrollTo({ behavior: "smooth", top: document.body.scrollHeight })}><ChevronDown aria-hidden="true" width="24" height="24" /></button>
     </div>
   );
 });

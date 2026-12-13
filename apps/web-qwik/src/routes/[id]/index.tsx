@@ -6,7 +6,10 @@ import status from "client-css/m/status.module.css";
 import { createUrqlClient, urqlClient } from "client-graphql";
 import { Image, loadNextImages } from "client-graphql/snippets";
 import { createImageNavigation } from "client-virtual";
-import { Icon } from "../../icon";
+import BadgeCheck from "~icons/lucide/badge-check";
+import ChevronLeft from "~icons/lucide/chevron-left";
+import ChevronRight from "~icons/lucide/chevron-right";
+import Download from "~icons/lucide/download";
 
 export const useImage = routeLoader$(async ({ params, url, status }) => {
   const id = Number(params.id);
@@ -100,8 +103,8 @@ export default component$(() => {
           />
           {progress.value?.canNext && <button class={styles["image-next"]} type="button" aria-label="Next image" data-direction="next" onClick$={() => controller.value?.next()} />}
         </div>
-        {progress.value?.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick$={() => controller.value?.previous()}><Icon name="left" /></button>}
-        {progress.value?.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick$={() => controller.value?.next()}><Icon name="right" /></button>}
+        {progress.value?.canPrevious && <button type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" onClick$={() => controller.value?.previous()}><ChevronLeft aria-hidden="true" width="24" height="24" /></button>}
+        {progress.value?.canNext && <button type="button" aria-label="Next image" data-direction="next" data-side-control="next" onClick$={() => controller.value?.next()}><ChevronRight aria-hidden="true" width="24" height="24" /></button>}
         <span role="status">{progress.value?.error}</span>
       </div>
       <div class="container">
@@ -126,9 +129,7 @@ export default component$(() => {
             </div>
             {downloads.map(({ format, label }) => (
               <a key={format} class={styles["meta-dlicon"]} href={`/${current.id}/${format}`} target="_blank">
-                <svg class={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-                </svg>
+                <Download class={styles.icon} width="24" height="24" aria-hidden="true" />
                 <span>{label}</span>
               </a>
             ))}
@@ -138,7 +139,7 @@ export default component$(() => {
           {current.tags?.map(tag => (
             <button key={tag.slug} class={styles["tag-chip"]} style={{ backgroundColor: tag.category?.color ?? undefined }} type="button" onClick$={() => navigate(`/?tag=${encodeURIComponent(tag.slug)}`)}>
               <span>{tag.slug}</span>
-              {tag.approved && <Icon name="approved" size={16} />}
+              {tag.approved && <BadgeCheck aria-hidden="true" width="16" height="16" />}
             </button>
           ))}
         </div>
