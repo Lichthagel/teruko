@@ -2,7 +2,7 @@ import type { ImageExt } from "models";
 import type { Component } from "solid-js";
 import styles from "client-css/m/gallery.module.css";
 import { captureGalleryAnchor, emptyLayout, GalleryVirtualizer, isNearGalleryEnd, restoreGalleryScroll } from "client-virtual";
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { useImages } from "../../hooks/useImages";
 import { sort, tags } from "../../utils/filters";
 import ErrorMessage from "../status/ErrorMessage";
@@ -27,7 +27,8 @@ const Gallery: Component = () => {
     anchor(),
   ] as const, ([element, saved]) => {
     if (element && saved) {
-      const index = images().findIndex(image => String(image.id) === saved.id);
+      // Capture the restored page once; later pagination should not restart scrolling.
+      const index = untrack(images).findIndex(image => String(image.id) === saved.id);
       if (index >= 0) {
         return restoreGalleryScroll(virtualizer, index, saved.top);
       }
@@ -58,7 +59,7 @@ const Gallery: Component = () => {
   return (
     <>
 
-      <div class={styles.gallery} ref={setGallery} style={{ height: `${layout().height}px` }} data-gallery data-gallery-count={images().length}>
+      <div class={styles.gallery} ref={setGallery} style={{ height: `${layout().height}px` }} data-gallery data-gallery-count={layout().images.length}>
         <For each={visibleCards()} keyed={card => card.image.id}>
           {(card) => {
             const [element, setElement] = createSignal<HTMLDivElement>();
