@@ -120,6 +120,7 @@ export const restoreGalleryScroll = (
 ) => {
   let frame = 0;
   let remaining = 6;
+  const deadline = performance.now() + 1000;
   let active = true;
   const release = () => {
     window.removeEventListener("wheel", cancel);
@@ -141,23 +142,28 @@ export const restoreGalleryScroll = (
     release();
   };
   const restore = () => {
-    frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame((now) => {
       if (!active) {
         return;
       }
-      if (remaining === 6) {
-        // Let the framework commit the gallery height before TanStack clamps the target offset.
-        virtualizer.scrollToIndex(index, { align: "start", behavior: "instant" });
-      }
       const card = document.querySelector<HTMLElement>(`[data-gallery] [data-index="${index}"]`);
       if (card) {
+        virtualizer.cancelScroll();
         window.scrollTo({ top: window.scrollY + card.getBoundingClientRect().top - anchorTop, behavior: "instant" });
+        if (--remaining === 0) {
+          finish();
+          return;
+        }
       }
-      if (--remaining > 0) {
-        restore();
-      } else {
-        finish();
+      if (now >= deadline) {
+        cancel();
+        return;
       }
+      // The first jump can be clamped to the old gallery height before the resized layout commits.
+      if (!card) {
+        virtualizer.scrollToIndex(index, { align: "start", behavior: "instant" });
+      }
+      restore();
     });
   };
   window.addEventListener("wheel", cancel, { passive: true });
