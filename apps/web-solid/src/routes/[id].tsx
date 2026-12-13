@@ -1,11 +1,10 @@
-import type { JSX } from "@solidjs/web";
 import { ChevronLeft, ChevronRight, Download } from "@lucide/solid";
 import { Title } from "@solidjs/meta";
 import { useNavigate, useParams } from "@solidjs/router";
 import styles from "client-css/m/imagepage.module.css";
 import { urqlClient } from "client-graphql";
 import { Image, loadNextImages } from "client-graphql/snippets";
-import { createImageNavigation } from "client-virtual";
+import { createImageNavigation, detailImageLoaded } from "client-virtual";
 import { createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import TagChip from "../components/TagChip";
 import { useQuery } from "../hooks/useQuery";
@@ -46,16 +45,6 @@ export default () => {
   const image = createMemo(() => result().data?.image);
   const fileExt = createMemo(() => image()?.filename.split(".").pop());
 
-  const scroll: JSX.EventHandler<HTMLImageElement, Event> = (e) => {
-    if (document.documentElement.classList.contains("detail-image-transition")) {
-      return;
-    }
-    (e.target as HTMLElement).scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  };
-
   return (
     <>
       <Show when={image()?.title}>
@@ -75,7 +64,7 @@ export default () => {
         <div class={styles["image-action"]}>
           <Show when={image()}>
             {current => (
-              <img alt={current().title ?? current().filename} class={styles.image} height={current().height} onLoad={scroll} src={`/img/${current().filename}`} width={current().width} />
+              <img alt={current().title ?? current().filename} class={styles.image} height={current().height} onLoad={event => detailImageLoaded(current().id, event.currentTarget)} src={`/img/${current().filename}`} width={current().width} />
             )}
           </Show>
           <Show when={navigationState().canNext}>

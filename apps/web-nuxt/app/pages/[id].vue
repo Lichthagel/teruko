@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, DownloadIcon } from "@lucide/vue";
 import { useClientHandle, useQuery } from "@urql/vue";
 import styles from "client-css/m/imagepage.module.css";
 import { Image, loadNextImages } from "client-graphql/snippets";
-import { createImageNavigation } from "client-virtual";
+import { createImageNavigation, detailImageLoaded } from "client-virtual";
 
 definePageMeta({
   key: "image-detail",
@@ -50,16 +50,6 @@ const fileExt = computed<string | null>(() => data.value?.image?.filename
   ? (data.value.image.filename.split(".").pop() ?? null)
   : null);
 
-const scroll = (payload: Event) => {
-  if (document.documentElement.classList.contains("detail-image-transition")) {
-    return;
-  }
-  (payload.target as HTMLElement).scrollIntoView({
-    behavior: "smooth",
-    block: "center",
-  });
-};
-
 useHead({
   title: computed(
     () =>
@@ -74,7 +64,7 @@ useHead({
   <div>
     <div :class="styles.viewer" :data-image-id="data?.image?.id" :aria-busy="navigationState.loading">
       <div :class="styles['image-action']">
-        <img v-if="data?.image" :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="scroll">
+        <img v-if="data?.image" :class="styles.image" :src="`/img/${data.image.filename}`" :alt="data.image.title ?? data.image.filename" :height="data.image.height" :width="data.image.width" @load="detailImageLoaded(data.image.id, $event.currentTarget as HTMLImageElement)">
         <button v-if="navigationState.canNext" :class="styles['image-next']" type="button" aria-label="Next image" data-direction="next" @click="navigation.next()" />
       </div>
       <button v-if="navigationState.canPrevious" type="button" aria-label="Previous image" data-direction="previous" data-side-control="previous" @click="navigation.previous()">

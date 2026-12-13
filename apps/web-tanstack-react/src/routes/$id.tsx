@@ -1,8 +1,7 @@
-import type { ReactEventHandler } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import styles from "client-css/m/imagepage.module.css";
 import { Image, loadNextImages } from "client-graphql/snippets";
-import { createImageNavigation } from "client-virtual";
+import { createImageNavigation, detailImageLoaded } from "client-virtual";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useClient, useQuery } from "urql";
@@ -44,16 +43,6 @@ const ImagePage = () => {
     };
   }, [navigation]);
 
-  const scroll: ReactEventHandler<HTMLImageElement> = (e) => {
-    if (document.documentElement.classList.contains("detail-image-transition")) {
-      return;
-    }
-    (e.target as HTMLElement).scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  };
-
   if (!image) {
     return "missing";
   }
@@ -66,7 +55,7 @@ const ImagePage = () => {
             alt={image.title ?? image.filename}
             className={styles.image}
             height={image.height}
-            onLoad={scroll}
+            onLoad={event => detailImageLoaded(image.id, event.currentTarget)}
             src={`/img/${image.filename}`}
             width={image.width}
           />

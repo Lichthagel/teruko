@@ -1,47 +1,46 @@
 export const canTransitionImage = () => typeof document.startViewTransition === "function"
   && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+let pendingImage: { id: number; ready: () => void } | undefined;
+
+export const detailImageLoaded = (id: string | number, image: HTMLImageElement) => {
+  const pending = pendingImage?.id === Number(id)
+    ? pendingImage
+    : undefined;
+  const behavior = pending ? "instant" : "smooth";
+  image.scrollIntoView({ behavior, block: "center" });
+  pending?.ready();
+};
+
 export const transitionImage = async (id: number, navigate: () => Promise<void>) => {
   const root = document.documentElement;
   root.classList.add("detail-image-transition");
   const transition = document.startViewTransition(async () => {
     // Keep the rendering pause short if the router or the detail query needs the network.
     const deadline = AbortSignal.timeout(150);
-    const skip = () => transition.skipTransition();
+    let ready!: () => void;
+    const loaded = new Promise<void>((resolve) => {
+      ready = resolve;
+    });
+    const pending = { id, ready };
+    pendingImage = pending;
+    const clearPending = () => {
+      if (pendingImage === pending) {
+        pendingImage = undefined;
+      }
+    };
+    const skip = () => {
+      clearPending();
+      transition.skipTransition();
+      ready();
+    };
     deadline.addEventListener("abort", skip, { once: true });
     try {
       await navigate();
-      // Router completion can precede the detail image's DOM commit.
-      const selector = `[data-image-id="${id}"][aria-busy] img`;
-      const getImage = () => document.querySelector<HTMLImageElement>(selector);
-      const isRendered = () => !!getImage()?.naturalWidth;
-      if (!deadline.aborted && !isRendered()) {
-        await new Promise<void>((resolve) => {
-          const finish = () => {
-            observer.disconnect();
-            document.removeEventListener("load", check, true);
-            deadline.removeEventListener("abort", finish);
-            resolve();
-          };
-          const check = () => {
-            if (isRendered()) {
-              finish();
-            }
-          };
-          const observer = new MutationObserver(check);
-          document.addEventListener("load", check, true);
-          deadline.addEventListener("abort", finish, { once: true });
-          observer.observe(document.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ["data-image-id"],
-          });
-        });
-      }
-      // Center the incoming image before the browser captures its snapshot.
-      getImage()?.scrollIntoView({ behavior: "instant", block: "center" });
+      // The detail component's load handler centers the image before releasing the snapshot.
+      await loaded;
     } finally {
+      clearPending();
       deadline.removeEventListener("abort", skip);
     }
   });
