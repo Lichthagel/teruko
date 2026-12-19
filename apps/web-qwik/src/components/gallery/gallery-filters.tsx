@@ -6,7 +6,7 @@ import filters from "client-css/m/filters.module.css";
 import selectStyles from "client-css/m/select.module.css";
 import ArrowDownNarrowWide from "~icons/lucide/arrow-down-narrow-wide";
 import ListX from "~icons/lucide/list-x";
-import { TagFilter } from "../tag-editor";
+import { TagFilter } from "../tag-filter";
 import { TagSearch } from "../tag-search";
 
 export const GalleryFilters = component$<{
