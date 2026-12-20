@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM oven/bun:1.4.5-alpine AS workspace
+FROM oven/bun:1.5.0-alpine AS workspace
 
 ENV CI=true
 ENV HUSKY=0
@@ -19,7 +19,7 @@ COPY turbo.json graphql.config.yml tsconfig.eslint.json ./
 RUN bun run turbo run build --filter=web-tanstack-react
 
 # Production stage
-FROM oven/bun:1.4.5-alpine
+FROM oven/bun:1.5.0-alpine
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
