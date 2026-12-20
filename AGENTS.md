@@ -13,7 +13,7 @@ Bun + Turborepo monorepo. Use Bun for package management, workspace scripts, and
 
 ## CI / pre-commit
 
-- `.github/workflows/ci.yml` runs exactly `bun install --frozen-lockfile` → `bun run build` → `bun run lint`. Match this order locally.
+- `.github/workflows/ci.yml` runs `bun install --frozen-lockfile` → `bun run build` → `bun run lint` → `bun run check`. Match this order locally.
 - Pre-commit runs `lint-staged` (eslint with `--max-warnings=0`) over staged files. Keep commits lint-clean.
 
 ## Structure

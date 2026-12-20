@@ -59,7 +59,11 @@
         alt={image.title ?? image.filename}
         class={styles.image}
         height={image.height}
-        onload={event => navigation.imageLoaded(image.id, event.currentTarget)}
+        onload={({ currentTarget }) => {
+          if (currentTarget instanceof HTMLImageElement) {
+            navigation.imageLoaded(image.id, currentTarget);
+          }
+        }}
         onerror={() => navigation.imageSettled(image.id)}
         src={`/img/${image.filename}`}
         width={image.width}

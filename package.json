@@ -106,6 +106,7 @@
   "trustedDependencies": ["@parcel/watcher", "esbuild", "sharp"],
   "scripts": {
     "build": "turbo run build",
+    "check": "bun scripts/check.ts",
     "lint": "eslint .",
     "clean": "turbo run clean",
     "prepare": "husky"

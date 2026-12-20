@@ -4,7 +4,7 @@ import Dialog from "../common/Dialog.vue";
 import TagEditSection from "./TagEditSection.vue";
 
 const props = defineProps<{ slug: string }>();
-const open = defineModel("open", {
+const open = defineModel<boolean>("open", {
   default: false,
 });
 

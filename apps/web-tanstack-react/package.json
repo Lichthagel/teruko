@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "bun run --bun vite dev",
     "build": "bun run --bun vite build",
+    "check": "tsrs --fast --noEmit",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "babel-plugin-react-compiler": "catalog:",
     "oxc-transform-react": "catalog:",
     "tsconfig": "workspace:*",
+    "tsrs": "catalog:",
     "vite": "catalog:"
   }
 }

@@ -7,10 +7,11 @@
 <div class={styles.bar}>
   <div class="container {styles.content}">
     <div class={styles.left}>
-      <a class={styles.button} href={resolve("/", {})}>てる子</a>
+      <a class={styles.button} href={resolve("/")}>てる子</a>
     </div>
     <div>
-      <a class="{styles.button} {styles.square}" href={resolve("/new", {})}>
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- /new has no dedicated SvelteKit route yet. -->
+      <a class="{styles.button} {styles.square}" href={`${resolve("/")}new`}>
         <Plus />
       </a>
     </div>
