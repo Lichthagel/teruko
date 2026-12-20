@@ -1,0 +1,12 @@
+.banner {
+  position: fixed;
+  inset-inline-start: var(--size-2);
+  bottom: var(--size-2);
+  z-index: 20;
+  max-width: min(32rem, calc(100vw - 5rem));
+  overflow-wrap: anywhere;
+}
+
+.banner p {
+  margin: 0 0 var(--size-2);
+}

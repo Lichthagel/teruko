@@ -18,6 +18,17 @@ test.describe("server endpoints", () => {
     }
   });
 
+  test("serves download headers without a body for HEAD", async ({ request }, testInfo) => {
+    test.skip(appNameFromProject(testInfo.project.name) !== "web-qwik", "Covers the Qwik download handlers");
+    for (const format of ["original", "avif", "webp"] as const) {
+      const response = await request.head(`/${seededImage.id}/${format}`);
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-disposition"]).toContain("attachment;");
+      expect(await response.body()).toHaveLength(0);
+    }
+    expect((await request.head("/2147483647/original")).status()).toBe(404);
+  });
+
   test("responds to GraphQL queries", async ({ request }) => {
     const response = await request.post("/graphql", {
       data: {
