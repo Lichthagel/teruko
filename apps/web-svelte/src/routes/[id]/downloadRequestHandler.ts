@@ -1,14 +1,13 @@
 import type { RequestHandler } from "@sveltejs/kit";
 
-import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db, dImage } from "server-db";
-import env from "server-env";
+import { imageStorage } from "server-storage";
 import * as v from "valibot";
 
 const fileExtensionRegex = /[^./\\]+$/;
 
-export const defineDownloadRequestHandler = (getData: (filepath: string) => BodyInit | PromiseLike<BodyInit>, fileType?: "avif" | "webp") => (
+export const defineDownloadRequestHandler = (getData?: (filepath: string) => BodyInit | PromiseLike<BodyInit>, fileType?: "avif" | "webp") => (
     (async ({ params }): Promise<Response> => {
       const { id } = v.parse(
         v.object({
@@ -29,9 +28,14 @@ export const defineDownloadRequestHandler = (getData: (filepath: string) => Body
 
       const [{ filename }] = image;
 
-      const filepath = path.resolve(env.IMG_FOLDER, filename);
+      const stored = await imageStorage.open(filename);
+      if (!stored) {
+        return new Response(null, { status: 404 });
+      }
 
-      const data = await getData(filepath);
+      const data = getData
+        ? await getData(stored.path)
+        : stored.file;
 
       const responseFilename = fileType
         ? filename.replace(

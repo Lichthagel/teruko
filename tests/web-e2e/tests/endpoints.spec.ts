@@ -10,12 +10,24 @@ test.describe("server endpoints", () => {
   });
 
   test("serves converted image formats", async ({ request }) => {
+    const original = await request.get(`/img/${seededImage.filename}`);
     for (const format of ["original", "avif", "webp"] as const) {
       const response = await request.get(`/${seededImage.id}/${format}`);
 
       expect(response.status()).toBe(200);
+      const filename = format === "original"
+        ? seededImage.filename
+        : seededImage.filename.replace(/\.jpg$/, `.${format}`);
+      expect(response.headers()["content-disposition"]).toBe(`attachment; filename=${filename}`);
       expect((await response.body()).byteLength).toBeGreaterThan(0);
+      if (format === "original") {
+        expect(await response.body()).toEqual(await original.body());
+      }
     }
+  });
+
+  test("returns 404 for missing image files", async ({ request }) => {
+    expect((await request.get("/img/does-not-exist.jpg")).status()).toBe(404);
   });
 
   test("responds to GraphQL queries", async ({ request }) => {

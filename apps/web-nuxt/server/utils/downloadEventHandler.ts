@@ -1,12 +1,11 @@
-import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db, dImage } from "server-db";
-import env from "server-env";
+import { imageStorage } from "server-storage";
 import * as v from "valibot";
 
 const fileExtensionRegex = /[^./\\]+$/;
 
-export const defineDownloadEventHandler = (getData: (filepath: string) => BodyInit | PromiseLike<BodyInit>, fileType?: "avif" | "webp") => (
+export const defineDownloadEventHandler = (getData?: (filepath: string) => BodyInit | PromiseLike<BodyInit>, fileType?: "avif" | "webp") => (
   defineEventHandler(async (event) => {
     const { id } = v.parse(
       v.object({
@@ -30,13 +29,18 @@ export const defineDownloadEventHandler = (getData: (filepath: string) => BodyIn
       });
     }
 
-    const filepath = path.resolve(env.IMG_FOLDER as string, image.filename);
+    const stored = await imageStorage.open(image.filename);
+    if (!stored) {
+      return new Response(null, { status: 404 });
+    }
 
     const respFilename = fileType
       ? image.filename.replace(fileExtensionRegex, fileType)
       : image.filename;
 
-    return new Response(await getData(filepath), {
+    return new Response(getData
+      ? await getData(stored.path)
+      : stored.file.stream(), {
       headers: {
         "Content-Disposition": `attachment; filename=${respFilename}`,
       },
