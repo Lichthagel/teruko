@@ -17,9 +17,8 @@
     "dev": "bun run --bun vite dev",
     "build": "bun run --bun vite build",
     "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "check:native": "svelte-kit sync && node $(node -p 'require.resolve(\"svelte-check/bin/svelte-check\")') --tsgo --tsconfig ./tsconfig.json",
+    "check": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json --watch",
     "lint": "eslint .",
     "clean": "rm -rf .svelte-kit build"
   },

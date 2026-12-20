@@ -16,7 +16,6 @@ const args = [
   "turbo",
   "run",
   "check",
-  "check:native",
   "--continue=dependencies-successful",
   ...process.argv.slice(2),
 ];
