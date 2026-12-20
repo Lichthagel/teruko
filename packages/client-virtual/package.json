@@ -10,15 +10,15 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsrs --fast",
     "lint": "eslint ."
   },
   "dependencies": {
     "@tanstack/virtual-core": "catalog:"
   },
   "devDependencies": {
-    "@typescript/native": "catalog:",
     "models": "workspace:*",
-    "tsconfig": "workspace:*"
+    "tsconfig": "workspace:*",
+    "tsrs": "catalog:"
   }
 }

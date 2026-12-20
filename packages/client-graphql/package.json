@@ -17,8 +17,8 @@
     }
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
+    "build": "tsrs --fast",
+    "dev": "tsrs --fast --watch",
     "lint": "eslint .",
     "clean": "rm -rf dist"
   },
@@ -27,8 +27,8 @@
     "@urql/exchange-graphcache": "catalog:"
   },
   "devDependencies": {
-    "@typescript/native": "catalog:",
     "models": "workspace:*",
-    "tsconfig": "workspace:^"
+    "tsconfig": "workspace:^",
+    "tsrs": "catalog:"
   }
 }

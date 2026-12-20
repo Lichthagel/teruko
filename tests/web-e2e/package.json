@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
-    "check": "tsc --noEmit",
+    "check": "tsrs --fast --noEmit",
     "lint": "eslint .",
     "clean": "rm -rf test-results playwright-report"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
     "@types/node": "catalog:",
-    "tsconfig": "workspace:^"
+    "tsconfig": "workspace:^",
+    "tsrs": "catalog:"
   }
 }
