@@ -26,7 +26,8 @@ Bun + Turborepo monorepo. Use Bun for package management, workspace scripts, and
 
 - ESLint uses `@antfu/eslint-config` with **double quotes** and **semicolons** (override of antfu defaults) and `func-style: expression` + `consistent-type-definitions: type`. Don't reformat to single quotes. TypeScript rule `ts/no-redeclare` and `ts/no-use-before-define` are turned off.
 - `web-tanstack-react` uses `@tanstack/router-plugin`: `src/routeTree.gen.ts` is **generated** — do not edit it by hand; regenerate via the app's build/dev (`bun run turbo run build --filter=web-tanstack-react` or its dev server).
-- `userscript` build is `tsc && vite build` (no framework dev server). Uses `vite-plugin-monkey` for building the userscript.
+- Workspace scripts that call `tsrs` use `--fast`. Fast mode keeps the configured type-checking options, but it can add or suppress diagnostics in edge cases involving recursive types or instantiation limits. To compare with default mode, rerun the same compiler command with `--fast false` in place of `--fast`.
+- `userscript` runs `tsrs --fast` before the Vite build (no framework dev server). Uses `vite-plugin-monkey` for building the userscript.
 - `server-graphql` marks `./dist/schema/**` as side-effects and uses `#lib/*` / `#schema/*` subpath imports — keep the `dist` build outputs intact.
 
 ## Env / runtime prerequisites

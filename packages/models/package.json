@@ -13,8 +13,8 @@
     }
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
+    "build": "tsrs --fast",
+    "dev": "tsrs --fast --watch",
     "lint": "eslint .",
     "clean": "rm -rf dist"
   },
@@ -22,7 +22,7 @@
     "valibot": "catalog:"
   },
   "devDependencies": {
-    "@typescript/native": "catalog:",
-    "tsconfig": "workspace:^"
+    "tsconfig": "workspace:^",
+    "tsrs": "catalog:"
   }
 }
