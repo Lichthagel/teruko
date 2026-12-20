@@ -16,8 +16,8 @@
     "bun": ">=1.4.4"
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
+    "build": "tsrs --fast",
+    "dev": "tsrs --fast --watch",
     "lint": "eslint .",
     "clean": "rm -rf dist",
     "seed": "bun scripts/seed.ts",
@@ -38,11 +38,11 @@
   "devDependencies": {
     "@libsql/client": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "bun-types": "catalog:",
     "drizzle-kit": "catalog:",
     "pg": "catalog:",
     "sharp": "catalog:",
-    "tsconfig": "workspace:^"
+    "tsconfig": "workspace:^",
+    "tsrs": "catalog:"
   }
 }

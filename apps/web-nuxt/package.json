@@ -10,7 +10,7 @@
     "dev": "bun --bun nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "check": "nuxt prepare && node ./node_modules/typescript/bin/tsc --noEmit --runExternalCode",
+    "check": "nuxt prepare && tsrs --fast --noEmit --runExternalCode",
     "lint": "eslint .",
     "clean": "rm -rf .nuxt .output"
   },
@@ -36,6 +36,7 @@
     "@vue/content-mapper": "catalog:",
     "nuxt": "catalog:",
     "tsconfig": "workspace:*",
+    "tsrs": "catalog:",
     "typescript": "^7.1.2"
   }
 }

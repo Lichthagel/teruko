@@ -20,14 +20,14 @@
     "node": ">=21.0.0"
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
+    "build": "tsrs --fast",
+    "dev": "tsrs --fast --watch",
     "lint": "eslint .",
     "clean": "rm -rf dist"
   },
   "devDependencies": {
-    "@typescript/native": "catalog:",
     "models": "workspace:^",
-    "tsconfig": "workspace:^"
+    "tsconfig": "workspace:^",
+    "tsrs": "catalog:"
   }
 }
