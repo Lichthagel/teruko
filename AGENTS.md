@@ -38,5 +38,6 @@ Bun + Turborepo monorepo. Use Bun for package management, workspace scripts, and
 
 ## Per-project config notes
 
+- Content mapper checks need Node.js 20.16+ for their subprocesses. Run `bun run check` from `apps/web-nuxt` or `bun run check:native` from `apps/web-svelte`. Avoid `--bun` and root-level `bun run --filter`, which redirect the mapper subprocesses to Bun. Svelte's standard `check` and `check:watch` remain available.
 - Turborepo caches `build`/`lint`; `dev` and `clean` are uncached. `build` depends on `^build` (upstream deps built first), with `dist`, `.output`, `.svelte-kit`, `.nuxt`, and `build` artifacts cached.
 - The root `package.json` defines the workspace globs and the shared `workspaces.catalog`. Update shared dependency versions in the catalog and commit the regenerated `bun.lock`.
