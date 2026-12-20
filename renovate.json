@@ -15,6 +15,15 @@
   },
   "packageRules": [
     {
+      "description": "Group Bun runtime, Docker images, and types together",
+      "matchPackageNames": [
+        "bun",
+        "oven/bun",
+        "bun-types"
+      ],
+      "groupName": "bun"
+    },
+    {
       "description": "Group linter upgrades together",
       "extends": [
         "packages:linters"
