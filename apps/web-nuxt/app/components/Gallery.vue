@@ -88,7 +88,7 @@ watchEffect(() => {
   >
     <div
       v-for="item in virtualizer.getVirtualItems()"
-      :key="item.key"
+      :key="String(item.key)"
       :ref="measureItem"
       :class="styles['virtual-item']"
       :data-index="item.index"

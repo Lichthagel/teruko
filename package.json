@@ -6,6 +6,12 @@
   "engines": {
     "bun": ">=1.4.4"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.0"
+    }
+  },
   "workspaces": {
     "packages": [
       "apps/*",
@@ -35,6 +41,7 @@
       "@solidjs/web": "^2.0.4",
       "@sveltejs/adapter-bun": "^1.0.3",
       "@sveltejs/kit": "^3.0.0-next.23",
+      "@sveltejs/ts-content-mapper": "^0.2.1",
       "@sveltejs/vite-plugin-svelte": "^7.0.0",
       "@tanstack/devtools-vite": "^0.8.0",
       "@tanstack/react-devtools": "^0.10.2",
@@ -51,11 +58,13 @@
       "@types/node": "^26.0.0",
       "@types/react": "^19.2.14",
       "@types/react-dom": "^19.2.3",
+      "@typescript/native": "npm:tsrs@^7.1.0",
       "@urql/core": "^6.0.1",
       "@urql/exchange-graphcache": "^9.0.0",
       "@urql/svelte": "^5.0.0",
       "@urql/vue": "^2.1.0",
       "@vitejs/plugin-react": "^6.0.1",
+      "@vue/content-mapper": "4.0.0-alpha.15",
       "ajv": "^8.20.0",
       "babel-plugin-react-compiler": "^1.0.0",
       "bun-types": "1.5.0",
@@ -84,21 +93,27 @@
       "stylelint": "^18.0.0",
       "stylelint-config-standard": "^41.0.0",
       "svelte": "^5.55.7",
-      "svelte-check": "^4.4.6",
+      "svelte-check": "^4.8.1",
       "tslib": "^2.8.1",
       "tsrs": "^7.1.0",
       "turbo": "2.11.17",
-      "typescript": "npm:@typescript/typescript6@^6.0.2",
+      "typescript": "^7.1.2",
       "typescript-eslint": "^8.58.1",
       "urql": "^5.0.1",
       "valibot": "^1.4.2",
       "vite": "^8.0.8",
       "vite-plugin-monkey": "^8.0.0"
+    },
+    "catalogs": {
+      "typescript6": {
+        "typescript": "npm:@typescript/typescript6@^6.0.2"
+      }
     }
   },
   "trustedDependencies": ["@parcel/watcher", "esbuild", "sharp"],
   "scripts": {
     "build": "turbo run build",
+    "check": "bun scripts/check.ts",
     "lint": "eslint .",
     "clean": "turbo run clean",
     "prepare": "husky"
@@ -115,7 +130,7 @@
     "tsconfig": "workspace:*",
     "tsrs": "catalog:",
     "turbo": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "catalog:typescript6",
     "typescript-eslint": "catalog:"
   },
   "overrides": {

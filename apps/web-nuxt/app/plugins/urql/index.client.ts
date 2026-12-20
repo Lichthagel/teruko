@@ -1,8 +1,8 @@
-import type { NuxtApp } from "nuxt/app";
-
 import urql from "@urql/vue";
-import { createUrqlOptions } from "client-graphql";
 
-export default defineNuxtPlugin((nuxtApp: NuxtApp) => {
+import { createUrqlOptions } from "client-graphql";
+import { defineNuxtPlugin } from "nuxt/app";
+
+export default defineNuxtPlugin((nuxtApp): void => {
   nuxtApp.vueApp.use(urql, createUrqlOptions("/graphql"));
 });

@@ -13,7 +13,7 @@ Bun + Turborepo monorepo. Use Bun for package management, workspace scripts, and
 
 ## CI / pre-commit
 
-- `.github/workflows/ci.yml` runs exactly `bun install --frozen-lockfile` → `bun run build` → `bun run lint`. Match this order locally.
+- `.github/workflows/ci.yml` runs `bun install --frozen-lockfile` → `bun run build` → `bun run lint` → `bun run check`. Match this order locally.
 - Pre-commit runs `lint-staged` (eslint with `--max-warnings=0`) over staged files. Keep commits lint-clean.
 
 ## Structure
@@ -39,5 +39,7 @@ Bun + Turborepo monorepo. Use Bun for package management, workspace scripts, and
 
 ## Per-project config notes
 
+- Content mapper checks need Node.js 20.16+ for their subprocesses. Run `bun run check` from the root or directly from `apps/web-nuxt` or `apps/web-svelte`. Svelte's `check` and `check:watch` both use the content mapper. Avoid `--bun` and root-level `bun run --filter`, which redirect the mapper subprocesses to Bun.
+- Both mapper checks use `tsrs`. Nuxt also installs TypeScript 7.1 locally because the Vue mapper resolves its compiler API from the `typescript` package.
 - Turborepo caches `build`/`lint`; `dev` and `clean` are uncached. `build` depends on `^build` (upstream deps built first), with `dist`, `.output`, `.svelte-kit`, `.nuxt`, and `build` artifacts cached.
 - The root `package.json` defines the workspace globs and the shared `workspaces.catalog`. Update shared dependency versions in the catalog and commit the regenerated `bun.lock`.
