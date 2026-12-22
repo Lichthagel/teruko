@@ -33,12 +33,12 @@ builder.mutationField("maintenance", t => t.field({
       if (input.deleteUnusedTags != null) {
         throw new GraphQLError("Exactly one maintenance operation is required");
       }
-      const { action, limit } = input.reconcileMissingFiles;
+      const { limit } = input.reconcileMissingFiles;
       const dryRun = input.reconcileMissingFiles.dryRun !== false;
       if (limit < 1 || limit > 100) {
         throw new GraphQLError("limit must be between 1 and 100");
       }
-      return { dryRun, affected: await reconcileMissingFiles(limit, action, dryRun) };
+      return { dryRun, affected: await reconcileMissingFiles(limit, dryRun) };
     }
     const options = input.deleteUnusedTags;
     // The JIT executor can pass invalid one-of variables to the resolver.

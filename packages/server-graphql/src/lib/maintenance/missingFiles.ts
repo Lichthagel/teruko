@@ -23,14 +23,14 @@ const imageFields = (tagId: number | undefined) => ({
   )`,
 });
 
-const scanMissingFileChanges = async (afterId: number, limit: number, tagId?: number, action?: MissingFileAction) => {
+const scanMissingFileChanges = async (afterId: number, limit: number, tagId?: number, requireFiles = false) => {
   const entries = new Map<string, boolean>();
   let storageHasFiles = false;
   for await (const entry of imageStorage.list()) {
     entries.set(entry.filename, entry.regular);
     storageHasFiles ||= entry.regular;
   }
-  if (action === "MARK_MISSING" && !storageHasFiles) {
+  if (requireFiles && !storageHasFiles) {
     throw new GraphQLError("Cannot mark images missing when image storage contains no regular files");
   }
 
@@ -40,9 +40,9 @@ const scanMissingFileChanges = async (afterId: number, limit: number, tagId?: nu
     const images = await db.select(imageFields(tagId)).from(dImage).where(gt(dImage.id, cursor)).orderBy(asc(dImage.id)).limit(5000);
     for (const { id, filename, marked } of images) {
       const regular = entries.get(filename);
-      if (action !== "MARK_MISSING" && marked && regular === true) {
+      if (marked && regular === true) {
         changes.push({ id, filename, action: "CLEAR_RESTORED" });
-      } else if (action !== "CLEAR_RESTORED" && !marked && regular === undefined && isValidImageFilename(filename)) {
+      } else if (!marked && regular === undefined && isValidImageFilename(filename)) {
         changes.push({ id, filename, action: "MARK_MISSING" });
       }
       if (changes.length === limit) {
@@ -62,14 +62,15 @@ export const listMissingFileChanges = async (afterId: number, limit: number) => 
   return scanMissingFileChanges(afterId, limit, tag?.id);
 };
 
-export const reconcileMissingFiles = async (limit: number, action: MissingFileAction, dryRun: boolean) => {
+export const reconcileMissingFiles = async (limit: number, dryRun: boolean) => {
   const tag = await findTag();
-  const images = await scanMissingFileChanges(0, limit, tag?.id, action);
-  const marking = action === "MARK_MISSING";
+  const images = await scanMissingFileChanges(0, limit, tag?.id, true);
   const changes: typeof images = [];
   for (const image of images) {
     const state = await imageStorage.inspect(image.filename);
-    if (state === (marking ? "missing" : "present")) {
+    if (state === (image.action === "MARK_MISSING"
+      ? "missing"
+      : "present")) {
       changes.push(image);
     }
   }
@@ -79,7 +80,7 @@ export const reconcileMissingFiles = async (limit: number, action: MissingFileAc
   }
 
   return db.transaction(async (tx) => {
-    if (marking && !tag) {
+    if (!tag) {
       await tx.insert(dTagCategory).values({ slug: maintenanceTagCategory }).onConflictDoNothing();
       await tx.insert(dTag).values({ slug: missingFileTag, categorySlug: maintenanceTagCategory, approved: true }).onConflictDoNothing();
     }
@@ -88,20 +89,30 @@ export const reconcileMissingFiles = async (limit: number, action: MissingFileAc
       throw new GraphQLError("The maintenance tag changed during reconciliation");
     }
     const currentImages = await tx.select({ id: dImage.id, filename: dImage.filename }).from(dImage).where(inArray(dImage.id, changes.map(image => image.id))).orderBy(asc(dImage.id)).for("update");
-    const candidates = new Map(changes.map(image => [image.id, image.filename]));
-    const imageIds = [];
+    const candidates = new Map(changes.map(image => [image.id, image]));
+    const missingIds: number[] = [];
+    const restoredIds: number[] = [];
     for (const image of currentImages) {
-      if (candidates.get(image.id) === image.filename
-        && await imageStorage.inspect(image.filename) === (marking ? "missing" : "present")) {
-        imageIds.push(image.id);
+      const candidate = candidates.get(image.id);
+      if (candidate?.filename !== image.filename) {
+        continue;
+      }
+      const state = await imageStorage.inspect(image.filename);
+      if (candidate.action === "MARK_MISSING" && state === "missing") {
+        missingIds.push(image.id);
+      } else if (candidate.action === "CLEAR_RESTORED" && state === "present") {
+        restoredIds.push(image.id);
       }
     }
-    if (!imageIds.length) {
-      return 0;
+    let affected = 0;
+    if (missingIds.length) {
+      const marked = await tx.insert(d_ImageToTag).values(missingIds.map(imageId => ({ imageId, tagId: currentTag.id }))).onConflictDoNothing().returning({ id: d_ImageToTag.imageId });
+      affected += marked.length;
     }
-    const affected = marking
-      ? await tx.insert(d_ImageToTag).values(imageIds.map(imageId => ({ imageId, tagId: currentTag.id }))).onConflictDoNothing().returning({ id: d_ImageToTag.imageId })
-      : await tx.delete(d_ImageToTag).where(and(eq(d_ImageToTag.tagId, currentTag.id), inArray(d_ImageToTag.imageId, imageIds))).returning({ id: d_ImageToTag.imageId });
-    return affected.length;
+    if (restoredIds.length) {
+      const cleared = await tx.delete(d_ImageToTag).where(and(eq(d_ImageToTag.tagId, currentTag.id), inArray(d_ImageToTag.imageId, restoredIds))).returning({ id: d_ImageToTag.imageId });
+      affected += cleared.length;
+    }
+    return affected;
   });
 };

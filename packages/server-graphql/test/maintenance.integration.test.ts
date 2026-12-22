@@ -154,14 +154,13 @@ describe.skipIf(!databaseUrl)("GraphQL maintenance", () => {
       }`);
       return data.maintenance.missingFileChanges.edges.map(({ node }: { node: unknown }) => node);
     };
-    const reconcile = async (action: "MARK_MISSING" | "CLEAR_RESTORED", dryRun?: boolean, limit?: number) => {
+    const reconcile = async (dryRun?: boolean, limit?: number) => {
       const data = await request(`mutation Reconcile($input: MaintenanceInput!) {
         maintenance(input: $input) { dryRun affected }
       }`, {
         input: {
           reconcileMissingFiles: {
             limit,
-            action,
             dryRun,
           },
         },
@@ -176,15 +175,15 @@ describe.skipIf(!databaseUrl)("GraphQL maintenance", () => {
     expect(await preview()).toEqual([
       { ...candidate, action: "MARK_MISSING" },
     ]);
-    expect(await reconcile("MARK_MISSING")).toEqual({ dryRun: true, affected: 1 });
+    expect(await reconcile()).toEqual({ dryRun: true, affected: 1 });
     expect(await db.select().from(dTag)).toHaveLength(0);
 
     const missingPath = path.join(imageFolder!, missing!.filename);
     await Bun.write(missingPath, "restored after preview");
-    expect(await reconcile("MARK_MISSING", false)).toEqual({ dryRun: false, affected: 0 });
+    expect(await reconcile(false)).toEqual({ dryRun: false, affected: 0 });
     await rm(missingPath);
-    expect(await reconcile("MARK_MISSING", false)).toEqual({ dryRun: false, affected: 1 });
-    expect(await reconcile("MARK_MISSING", false)).toEqual({ dryRun: false, affected: 0 });
+    expect(await reconcile(false)).toEqual({ dryRun: false, affected: 1 });
+    expect(await reconcile(false)).toEqual({ dryRun: false, affected: 0 });
     const [tag] = await db.select().from(dTag);
     expect(tag?.slug).toBe("missing_file");
     expect(await db.select().from(d_ImageToTag)).toEqual([
@@ -195,16 +194,19 @@ describe.skipIf(!databaseUrl)("GraphQL maintenance", () => {
     expect(await preview()).toEqual([
       { ...candidate, action: "CLEAR_RESTORED" },
     ]);
-    expect(await reconcile("CLEAR_RESTORED", false)).toEqual({ dryRun: false, affected: 1 });
-    expect(await db.select().from(d_ImageToTag)).toHaveLength(0);
+    const [newlyMissing] = await db.insert(dImage).values({ filename: "newly-missing.jpg", width: 1, height: 1 }).returning();
+    expect(await reconcile(false)).toEqual({ dryRun: false, affected: 2 });
+    expect(await db.select().from(d_ImageToTag)).toEqual([
+      { imageId: newlyMissing!.id, tagId: tag!.id },
+    ]);
     expect(await preview()).toEqual([]);
 
     await db.insert(dImage).values([
       { filename: "batch-1.jpg", width: 1, height: 1 },
       { filename: "batch-2.jpg", width: 1, height: 1 },
     ]);
-    expect(await reconcile("MARK_MISSING", false, 1)).toEqual({ dryRun: false, affected: 1 });
+    expect(await reconcile(false, 1)).toEqual({ dryRun: false, affected: 1 });
     expect(await preview()).toHaveLength(1);
-    expect(await reconcile("MARK_MISSING", false, 1)).toEqual({ dryRun: false, affected: 1 });
+    expect(await reconcile(false, 1)).toEqual({ dryRun: false, affected: 1 });
   });
 });
