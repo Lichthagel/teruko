@@ -2,7 +2,7 @@ import { GraphQLError } from "graphql";
 import { reconcileMissingFiles } from "../../lib/maintenance/missingFiles.js";
 import { pruneUnusedTags } from "../../lib/maintenance/unusedTags.js";
 import { builder } from "../builder.js";
-import { parseImageId, reconcileMissingFilesInput } from "./missingFiles.js";
+import { reconcileMissingFilesInput } from "./missingFiles.js";
 import { deleteUnusedTagsInput } from "./unusedTags.js";
 
 const maintenanceInput = builder.inputType("MaintenanceInput", {
@@ -33,15 +33,12 @@ builder.mutationField("maintenance", t => t.field({
       if (input.deleteUnusedTags != null) {
         throw new GraphQLError("Exactly one maintenance operation is required");
       }
-      const { action, imageIds } = input.reconcileMissingFiles;
+      const { action, limit } = input.reconcileMissingFiles;
       const dryRun = input.reconcileMissingFiles.dryRun !== false;
-      if (imageIds.length < 1 || imageIds.length > 100) {
-        throw new GraphQLError("Provide between 1 and 100 image IDs");
+      if (limit < 1 || limit > 100) {
+        throw new GraphQLError("limit must be between 1 and 100");
       }
-      const ids = [
-        ...new Set(imageIds.map(parseImageId)),
-      ];
-      return { dryRun, affected: await reconcileMissingFiles(ids, action, dryRun) };
+      return { dryRun, affected: await reconcileMissingFiles(limit, action, dryRun) };
     }
     const options = input.deleteUnusedTags;
     // The JIT executor can pass invalid one-of variables to the resolver.

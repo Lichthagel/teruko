@@ -23,22 +23,26 @@ const imageFields = (tagId: number | undefined) => ({
   )`,
 });
 
-export const listMissingFileChanges = async (afterId: number, limit: number) => {
-  const tag = await findTag();
+const scanMissingFileChanges = async (afterId: number, limit: number, tagId?: number, action?: MissingFileAction) => {
   const entries = new Map<string, boolean>();
+  let storageHasFiles = false;
   for await (const entry of imageStorage.list()) {
     entries.set(entry.filename, entry.regular);
+    storageHasFiles ||= entry.regular;
+  }
+  if (action === "MARK_MISSING" && !storageHasFiles) {
+    throw new GraphQLError("Cannot mark images missing when image storage contains no regular files");
   }
 
   const changes: { id: number; filename: string; action: MissingFileAction }[] = [];
   let cursor = afterId;
   while (changes.length < limit) {
-    const images = await db.select(imageFields(tag?.id)).from(dImage).where(gt(dImage.id, cursor)).orderBy(asc(dImage.id)).limit(5000);
+    const images = await db.select(imageFields(tagId)).from(dImage).where(gt(dImage.id, cursor)).orderBy(asc(dImage.id)).limit(5000);
     for (const { id, filename, marked } of images) {
       const regular = entries.get(filename);
-      if (marked && regular === true) {
+      if (action !== "MARK_MISSING" && marked && regular === true) {
         changes.push({ id, filename, action: "CLEAR_RESTORED" });
-      } else if (!marked && regular === undefined && isValidImageFilename(filename)) {
+      } else if (action !== "CLEAR_RESTORED" && !marked && regular === undefined && isValidImageFilename(filename)) {
         changes.push({ id, filename, action: "MARK_MISSING" });
       }
       if (changes.length === limit) {
@@ -53,31 +57,23 @@ export const listMissingFileChanges = async (afterId: number, limit: number) => 
   return changes;
 };
 
-export const reconcileMissingFiles = async (ids: number[], action: MissingFileAction, dryRun: boolean) => {
+export const listMissingFileChanges = async (afterId: number, limit: number) => {
   const tag = await findTag();
-  const images = await db.select(imageFields(tag?.id)).from(dImage).where(inArray(dImage.id, ids));
+  return scanMissingFileChanges(afterId, limit, tag?.id);
+};
+
+export const reconcileMissingFiles = async (limit: number, action: MissingFileAction, dryRun: boolean) => {
+  const tag = await findTag();
+  const images = await scanMissingFileChanges(0, limit, tag?.id, action);
   const marking = action === "MARK_MISSING";
   const changes: typeof images = [];
   for (const image of images) {
-    if (image.marked === marking || !isValidImageFilename(image.filename)) {
-      continue;
-    }
     const state = await imageStorage.inspect(image.filename);
     if (state === (marking ? "missing" : "present")) {
       changes.push(image);
     }
   }
 
-  let storageHasFiles = false;
-  for await (const entry of imageStorage.list()) {
-    if (entry.regular) {
-      storageHasFiles = true;
-      break;
-    }
-  }
-  if (marking && !storageHasFiles) {
-    throw new GraphQLError("Cannot mark images missing when image storage contains no regular files");
-  }
   if (dryRun || !changes.length) {
     return changes.length;
   }

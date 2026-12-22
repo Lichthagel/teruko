@@ -154,15 +154,13 @@ describe.skipIf(!databaseUrl)("GraphQL maintenance", () => {
       }`);
       return data.maintenance.missingFileChanges.edges.map(({ node }: { node: unknown }) => node);
     };
-    const reconcile = async (action: "MARK_MISSING" | "CLEAR_RESTORED", dryRun?: boolean) => {
+    const reconcile = async (action: "MARK_MISSING" | "CLEAR_RESTORED", dryRun?: boolean, limit?: number) => {
       const data = await request(`mutation Reconcile($input: MaintenanceInput!) {
         maintenance(input: $input) { dryRun affected }
       }`, {
         input: {
           reconcileMissingFiles: {
-            imageIds: [
-              String(missing!.id),
-            ],
+            limit,
             action,
             dryRun,
           },
@@ -200,5 +198,13 @@ describe.skipIf(!databaseUrl)("GraphQL maintenance", () => {
     expect(await reconcile("CLEAR_RESTORED", false)).toEqual({ dryRun: false, affected: 1 });
     expect(await db.select().from(d_ImageToTag)).toHaveLength(0);
     expect(await preview()).toEqual([]);
+
+    await db.insert(dImage).values([
+      { filename: "batch-1.jpg", width: 1, height: 1 },
+      { filename: "batch-2.jpg", width: 1, height: 1 },
+    ]);
+    expect(await reconcile("MARK_MISSING", false, 1)).toEqual({ dryRun: false, affected: 1 });
+    expect(await preview()).toHaveLength(1);
+    expect(await reconcile("MARK_MISSING", false, 1)).toEqual({ dryRun: false, affected: 1 });
   });
 });
