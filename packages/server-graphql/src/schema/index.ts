@@ -5,6 +5,6 @@ import "./Query/index.js";
 import "./Image.js";
 import "./Tag.js";
 import "./TagCategory.js";
-import "./maintenance/unusedTags.js";
+import "./maintenance/index.js";
 
 export default builder.toSchema();

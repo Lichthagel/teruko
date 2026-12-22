@@ -1,5 +1,5 @@
 import type { BunFile } from "bun";
-import { link, lstat, mkdir, mkdtemp, rm, unlink } from "node:fs/promises";
+import { link, lstat, mkdir, mkdtemp, opendir, rm, unlink } from "node:fs/promises";
 import path from "node:path";
 import env from "server-env";
 
@@ -54,6 +54,28 @@ export const createImageStorage = (root: string) => {
   return {
     open,
     exists: async (filename: string) => (await open(filename)) !== undefined,
+    async* list() {
+      for await (const entry of await opendir(directory)) {
+        if (isValidImageFilename(entry.name)) {
+          yield {
+            filename: entry.name,
+            regular: entry.isFile(),
+          };
+        }
+      }
+    },
+    inspect: async (filename: string) => {
+      try {
+        return (await lstat(resolveFilename(filename))).isFile()
+          ? "present"
+          : "nonregular";
+      } catch (error) {
+        if (errorCode(error) === "ENOENT") {
+          return "missing";
+        }
+        throw error;
+      }
+    },
     remove: async (filename: string) => {
       try {
         await unlink(resolveFilename(filename));
