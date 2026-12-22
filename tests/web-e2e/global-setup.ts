@@ -1,4 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -28,9 +31,10 @@ const apps = [
   },
 ] as const;
 
-const run = (args: string[]) => {
+const run = (args: string[], imageFolder: string) => {
   execFileSync("bun", args, {
     cwd: workspacePath,
+    env: { ...process.env, IMG_FOLDER: imageFolder },
     stdio: "inherit",
   });
 };
@@ -56,62 +60,78 @@ const waitForServer = async (port: number, server: ReturnType<typeof spawn>) => 
 };
 
 const globalSetup = async () => {
-  if (process.env.SKIP_E2E_DB_SETUP !== "1") {
-    run([
-      "run",
-      "--bun",
-      "--cwd",
-      "packages/server-db",
-      "drizzle-kit",
-      "migrate",
-    ]);
-    run([
-      "run",
-      "--cwd",
-      "packages/server-db",
-      "seed",
-    ]);
-  }
-
-  const servers = apps.map(({ args, cwd, port }) => {
-    const server = spawn("bun", args, {
-      cwd: path.join(workspacePath, cwd),
-      detached: true,
-      env: {
-        ...process.env,
-        HOST: "127.0.0.1",
-        IMG_FOLDER: process.env.IMG_FOLDER ?? path.join(workspacePath, "data"),
-        NITRO_HOST: "127.0.0.1",
-        PORT: String(port),
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    server.stdout?.on("data", chunk => process.stdout.write(`[e2e:${port}] ${chunk}`));
-    server.stderr?.on("data", chunk => process.stderr.write(`[e2e:${port}] ${chunk}`));
-    return server;
-  });
-
-  try {
-    await Promise.all(apps.map(({ port }, index) => waitForServer(port, servers[index]!)));
-  } catch (error) {
-    for (const server of servers) {
-      server.kill();
-    }
-    throw error;
-  }
-
-  return async () => {
-    for (const server of servers) {
-      if (server.pid) {
+  const imageFolder = await mkdtemp(path.join(tmpdir(), "teruko-e2e-"));
+  const servers: ReturnType<typeof spawn>[] = [];
+  const stop = async () => {
+    try {
+      await Promise.all(servers.map(async (server) => {
+        if (!server.pid || server.exitCode !== null || server.signalCode !== null) {
+          return;
+        }
+        const exited = once(server, "exit");
         try {
           process.kill(-server.pid, "SIGTERM");
         } catch {
           server.kill();
         }
-      }
+        await exited;
+      }));
+    } finally {
+      await rm(imageFolder, { recursive: true, force: true });
     }
   };
+
+  try {
+    if (process.env.SKIP_E2E_DB_SETUP !== "1") {
+      run([
+        "run",
+        "--bun",
+        "--cwd",
+        "packages/server-db",
+        "drizzle-kit",
+        "migrate",
+      ], imageFolder);
+      run([
+        "run",
+        "--cwd",
+        "packages/server-db",
+        "seed",
+      ], imageFolder);
+    }
+    run([
+      "run",
+      "--cwd",
+      "packages/server-db",
+      "create-sample-images",
+    ], imageFolder);
+
+    await Promise.all(apps.map(({ args, cwd, port }) => {
+      const server = spawn("bun", args, {
+        cwd: path.join(workspacePath, cwd),
+        detached: true,
+        env: {
+          ...process.env,
+          HOST: "127.0.0.1",
+          IMG_FOLDER: imageFolder,
+          NITRO_HOST: "127.0.0.1",
+          PORT: String(port),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      servers.push(server);
+      server.stdout?.on("data", chunk => process.stdout.write(`[e2e:${port}] ${chunk}`));
+      server.stderr?.on("data", chunk => process.stderr.write(`[e2e:${port}] ${chunk}`));
+      return Promise.race([
+        waitForServer(port, server),
+        once(server, "error"),
+      ]);
+    }));
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+
+  return stop;
 };
 
 export default globalSetup;

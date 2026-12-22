@@ -12,6 +12,7 @@ const config = defineConfig({
       "server-db",
       "server-env",
       "server-graphql",
+      "server-storage",
       "sharp",
     ],
     resolve: {

@@ -1,0 +1,27 @@
+{
+  "name": "server-storage",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsrs --fast",
+    "dev": "tsrs --fast --watch",
+    "lint": "eslint .",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "server-env": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "bun-types": "catalog:",
+    "tsconfig": "workspace:^",
+    "tsrs": "catalog:"
+  }
+}

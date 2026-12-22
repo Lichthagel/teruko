@@ -1,8 +1,6 @@
 import { Buffer } from "node:buffer";
-import fs from "node:fs/promises";
-import path from "node:path";
 import process from "node:process";
-import env from "server-env";
+import { imageStorage, ImageStorageError } from "server-storage";
 import sharp from "sharp";
 
 const dimensions = [
@@ -51,21 +49,22 @@ const createSampleSvg = (width: number, height: number, index: number) => {
 };
 
 const createSampleImages = async () => {
-  const folder = path.resolve(env.IMG_FOLDER);
-  await fs.rm(folder, { recursive: true, force: true });
-  await fs.mkdir(folder, { recursive: true });
-
   for (let i = 0; i < images.length; i++) {
     const { filename, w, h } = images[i];
-    const filePath = path.join(folder, filename);
-
-    console.log(`Generating ${filename} (${w}x${h})...`);
-
-    const { size } = await sharp(Buffer.from(createSampleSvg(w, h, i)))
-      .jpeg({ quality: 80 })
-      .toFile(filePath);
-
-    console.log(`Saved ${filename} (${size} bytes)`);
+    if (await imageStorage.exists(filename)) {
+      console.log(`Skipping existing ${filename}`);
+      continue;
+    }
+    try {
+      const { size } = await imageStorage.write(filename, stagedPath =>
+        sharp(Buffer.from(createSampleSvg(w, h, i))).jpeg({ quality: 80 }).toFile(stagedPath));
+      console.log(`Saved ${filename} (${w}x${h}, ${size} bytes)`);
+    } catch (error) {
+      if (!(error instanceof ImageStorageError) || error.code !== "already-exists") {
+        throw error;
+      }
+      console.log(`Skipping existing ${filename}`);
+    }
   }
 
   console.log("Done.");

@@ -1,15 +1,17 @@
 import type { APIEvent } from "filesystem-routing/api";
-import path from "node:path";
-import env from "server-env";
+import { imageStorage } from "server-storage";
 import * as v from "valibot";
 
 export const GET = async ({ params }: APIEvent): Promise<Response> => {
   const { filename } = v.parse(v.object({
     filename: v.string(),
   }), params);
-  const filePath = path.join(env.IMG_FOLDER, filename);
+  const stored = await imageStorage.open(filename);
+  if (!stored) {
+    return new Response(null, { status: 404 });
+  }
 
-  const response = new Response(Bun.file(filePath), {
+  const response = new Response(stored.file, {
     headers: {
       "Content-Type": "application/octet-stream",
     },

@@ -10,6 +10,8 @@ This package runs the shared Playwright suite against the four web frontends:
 The test target builds the applications first, starts their production server
 outputs with Bun on separate ports, and prepares the local PostgreSQL database with
 migrations and seed data.
+Each run generates its image fixtures in a fresh temporary directory shared by
+the four servers. It does not use or modify the caller's `IMG_FOLDER`.
 
 Run the full suite with (Turborepo builds all four applications first):
 

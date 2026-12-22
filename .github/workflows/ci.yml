@@ -86,10 +86,6 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Build applications
         run: bun run build
-      - name: Generate sample images
-        run: bun run --filter server-db create-sample-images
-        env:
-          IMG_FOLDER: ${{ github.workspace }}/data
       - name: Install Playwright browser
         run: bun --bun run --cwd tests/web-e2e playwright install --with-deps chromium firefox
       - name: Run end-to-end tests

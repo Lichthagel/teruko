@@ -50,6 +50,7 @@
         "server-db": "workspace:^",
         "server-env": "workspace:^",
         "server-graphql": "workspace:^",
+        "server-storage": "workspace:^",
         "sharp": "catalog:",
         "valibot": "catalog:",
       },
@@ -79,6 +80,7 @@
         "server-db": "workspace:*",
         "server-env": "workspace:*",
         "server-graphql": "workspace:*",
+        "server-storage": "workspace:^",
         "sharp": "catalog:",
         "solid-js": "catalog:",
         "valibot": "catalog:",
@@ -101,6 +103,7 @@
         "server-db": "workspace:^",
         "server-env": "workspace:^",
         "server-graphql": "workspace:^",
+        "server-storage": "workspace:^",
         "sharp": "catalog:",
         "tslib": "catalog:",
       },
@@ -149,6 +152,7 @@
         "server-db": "workspace:*",
         "server-env": "workspace:*",
         "server-graphql": "workspace:*",
+        "server-storage": "workspace:^",
         "sharp": "catalog:",
         "urql": "catalog:",
         "valibot": "catalog:",
@@ -222,6 +226,7 @@
       "dependencies": {
         "drizzle-orm": "catalog:",
         "server-env": "workspace:^",
+        "server-storage": "workspace:^",
       },
       "devDependencies": {
         "@libsql/client": "catalog:",
@@ -268,11 +273,26 @@
         "models": "workspace:^",
         "server-db": "workspace:^",
         "server-env": "workspace:^",
+        "server-storage": "workspace:^",
         "services": "workspace:^",
         "sharp": "catalog:",
       },
       "devDependencies": {
         "@types/node": "catalog:",
+        "bun-types": "catalog:",
+        "tsconfig": "workspace:^",
+        "tsrs": "catalog:",
+      },
+    },
+    "packages/server-storage": {
+      "name": "server-storage",
+      "version": "0.0.0",
+      "dependencies": {
+        "server-env": "workspace:^",
+      },
+      "devDependencies": {
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
         "tsconfig": "workspace:^",
         "tsrs": "catalog:",
       },
@@ -2454,6 +2474,8 @@
     "server-env": ["server-env@workspace:packages/server-env"],
 
     "server-graphql": ["server-graphql@workspace:packages/server-graphql"],
+
+    "server-storage": ["server-storage@workspace:packages/server-storage"],
 
     "services": ["services@workspace:packages/services"],
 

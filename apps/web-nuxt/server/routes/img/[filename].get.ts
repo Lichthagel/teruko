@@ -1,6 +1,4 @@
-import { createReadStream } from "node:fs";
-import path from "node:path";
-import env from "server-env";
+import { imageStorage } from "server-storage";
 import * as v from "valibot";
 
 export default defineEventHandler(async (event) => {
@@ -12,7 +10,8 @@ export default defineEventHandler(async (event) => {
     event.context.params,
   );
 
-  const filepath = path.resolve(env.IMG_FOLDER as string, filename);
-
-  return createReadStream(filepath);
+  const stored = await imageStorage.open(filename);
+  return stored
+    ? stored.file.stream()
+    : new Response(null, { status: 404 });
 });

@@ -1,15 +1,14 @@
 import type { RequestHandler } from "@sveltejs/kit";
 
-import fs from "node:fs/promises";
-import path from "node:path";
-import env from "server-env";
+import { imageStorage } from "server-storage";
 
 export const GET = (async ({ params }): Promise<Response> => {
-  const filePath = path.join(env.IMG_FOLDER, params.filename);
+  const stored = await imageStorage.open(params.filename);
+  if (!stored) {
+    return new Response(null, { status: 404 });
+  }
 
-  const file = await fs.readFile(filePath);
-
-  const response = new Response(file, {
+  const response = new Response(stored.file, {
     headers: {
       "Content-Type": "application/octet-stream",
     },
