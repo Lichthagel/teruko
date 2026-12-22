@@ -5,6 +5,9 @@ import { imageStorage, isValidImageFilename } from "server-storage";
 import { maintenanceTagCategory, missingFileTag } from "./missingFileTag.js";
 
 export type MissingFileAction = "MARK_MISSING" | "CLEAR_RESTORED";
+type MissingFileChange = { id: number; filename: string; action: MissingFileAction };
+
+const writeBatchSize = 100;
 
 const findTag = async () => {
   const [tag] = await db.select().from(dTag).where(eq(dTag.slug, missingFileTag));
@@ -34,7 +37,7 @@ const scanMissingFileChanges = async (afterId: number, limit: number, tagId?: nu
     throw new GraphQLError("Cannot mark images missing when image storage contains no regular files");
   }
 
-  const changes: { id: number; filename: string; action: MissingFileAction }[] = [];
+  const changes: MissingFileChange[] = [];
   let cursor = afterId;
   while (changes.length < limit) {
     const images = await db.select(imageFields(tagId)).from(dImage).where(gt(dImage.id, cursor)).orderBy(asc(dImage.id)).limit(5000);
@@ -62,25 +65,9 @@ export const listMissingFileChanges = async (afterId: number, limit: number) => 
   return scanMissingFileChanges(afterId, limit, tag?.id);
 };
 
-export const reconcileMissingFiles = async (limit: number, dryRun: boolean) => {
-  const tag = await findTag();
-  const images = await scanMissingFileChanges(0, limit, tag?.id, true);
-  const changes: typeof images = [];
-  for (const image of images) {
-    const state = await imageStorage.inspect(image.filename);
-    if (state === (image.action === "MARK_MISSING"
-      ? "missing"
-      : "present")) {
-      changes.push(image);
-    }
-  }
-
-  if (dryRun || !changes.length) {
-    return changes.length;
-  }
-
-  return db.transaction(async (tx) => {
-    if (!tag) {
+const applyBatch = (changes: MissingFileChange[], createTag: boolean) =>
+  db.transaction(async (tx) => {
+    if (createTag) {
       await tx.insert(dTagCategory).values({ slug: maintenanceTagCategory }).onConflictDoNothing();
       await tx.insert(dTag).values({ slug: missingFileTag, categorySlug: maintenanceTagCategory, approved: true }).onConflictDoNothing();
     }
@@ -115,4 +102,25 @@ export const reconcileMissingFiles = async (limit: number, dryRun: boolean) => {
     }
     return affected;
   });
+
+export const reconcileMissingFiles = async (dryRun: boolean) => {
+  const tag = await findTag();
+  const changes = await scanMissingFileChanges(0, Infinity, tag?.id, true);
+  let affected = 0;
+  if (dryRun) {
+    for (const image of changes) {
+      const state = await imageStorage.inspect(image.filename);
+      if (state === (image.action === "MARK_MISSING"
+        ? "missing"
+        : "present")) {
+        affected++;
+      }
+    }
+    return affected;
+  }
+
+  for (let offset = 0; offset < changes.length; offset += writeBatchSize) {
+    affected += await applyBatch(changes.slice(offset, offset + writeBatchSize), !tag && offset === 0);
+  }
+  return affected;
 };

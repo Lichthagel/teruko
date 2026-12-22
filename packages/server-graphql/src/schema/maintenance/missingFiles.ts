@@ -64,7 +64,6 @@ builder.objectField(maintenanceQuery, "missingFileChanges", t => t.field({
 
 export const reconcileMissingFilesInput = builder.inputType("ReconcileMissingFilesInput", {
   fields: t => ({
-    limit: t.int({ required: true, defaultValue: 100, description: "Maximum number of matching images to reconcile (1-100)." }),
     dryRun: t.boolean({ required: true, defaultValue: true }),
   }),
 });
