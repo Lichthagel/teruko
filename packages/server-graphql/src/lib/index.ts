@@ -2,7 +2,7 @@ import type { ImageExt, ImageMeta } from "models";
 import type { Metadata } from "sharp";
 import path from "node:path";
 import { sql } from "drizzle-orm";
-import { fileTypeFromBuffer } from "file-type";
+import { fileTypeFromFile } from "file-type";
 import { GraphQLError } from "graphql";
 import {
   d_ImageToTag,
@@ -24,45 +24,6 @@ const hasDimensions = (
 
 const toFilename = (basename: string) => `${basename}.avif`;
 
-const sniffImage = async function* (body: ReadableStream<Uint8Array>) {
-  const reader = body.getReader();
-  const prefix = new Uint8Array(4100);
-  let length = 0;
-  let remainder: Uint8Array | undefined;
-  try {
-    while (length < prefix.length) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
-      }
-      const used = Math.min(value.length, prefix.length - length);
-      prefix.set(value.subarray(0, used), length);
-      length += used;
-      if (used < value.length) {
-        remainder = value.subarray(used);
-      }
-    }
-    const fileType = await fileTypeFromBuffer(prefix.subarray(0, length));
-    if (!fileType || !mimeTypeRegex.test(fileType.mime)) {
-      throw new GraphQLError("not an image");
-    }
-    yield prefix.subarray(0, length);
-    if (remainder) {
-      yield remainder;
-    }
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
-      }
-      yield value;
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
-};
-
 const saveImage = async (body: ReadableStream<Uint8Array>, filename: string) => {
   if (
     await db.query.Image.findFirst({
@@ -74,20 +35,10 @@ const saveImage = async (body: ReadableStream<Uint8Array>, filename: string) => 
     return await imageStorage.write(filename, async (stagedPath) => {
       // Sharp buffers streamed inputs internally; spool to disk and give it a path.
       const input = path.join(path.dirname(stagedPath), "source");
-      const chunks = sniffImage(body);
-      try {
-        await Bun.write(input, new ReadableStream<Uint8Array>({
-          async pull(controller) {
-            const chunk = await chunks.next();
-            if (chunk.done) {
-              controller.close();
-            } else {
-              controller.enqueue(chunk.value);
-            }
-          },
-        }));
-      } finally {
-        await chunks.return(undefined);
+      await Bun.write(input, body);
+      const fileType = await fileTypeFromFile(input);
+      if (!fileType || !mimeTypeRegex.test(fileType.mime)) {
+        throw new GraphQLError("not an image");
       }
       await sharp(input).avif({ quality: 90 }).toFile(stagedPath);
       const metadata = await sharp(stagedPath).metadata();
