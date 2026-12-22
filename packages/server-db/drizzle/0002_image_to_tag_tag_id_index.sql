@@ -1,0 +1,1 @@
+CREATE INDEX "_ImageToTag_tagId_idx" ON "_ImageToTag" USING btree ("tagId");
