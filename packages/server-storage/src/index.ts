@@ -4,6 +4,7 @@ import path from "node:path";
 import env from "server-env";
 
 const stagingName = ".teruko-staging";
+const quarantineName = ".teruko-quarantine";
 const invalidCharacters = /[/\\\p{Cc}]/u;
 
 const errorCode = (error: unknown) =>
@@ -18,11 +19,12 @@ export class ImageStorageError extends Error {
 
 export const isValidImageFilename = (filename: string) =>
   filename.length > 0 && filename !== "." && filename !== ".."
-  && filename !== stagingName && !invalidCharacters.test(filename);
+  && filename !== stagingName && filename !== quarantineName && !invalidCharacters.test(filename);
 
 export const createImageStorage = (root: string) => {
   const directory = path.resolve(root);
   const staging = path.join(directory, stagingName);
+  const quarantine = path.join(directory, quarantineName);
   const resolveFilename = (filename: string) => {
     if (!isValidImageFilename(filename)) {
       throw new ImageStorageError("invalid-name", filename);
@@ -75,6 +77,27 @@ export const createImageStorage = (root: string) => {
         }
         throw error;
       }
+    },
+    quarantine: async (filename: string) => {
+      const source = await open(filename);
+      if (!source) {
+        return false;
+      }
+      await mkdir(quarantine, { recursive: true, mode: 0o700 });
+      if (!(await lstat(quarantine)).isDirectory()) {
+        throw new Error("Image quarantine must be a directory");
+      }
+      // Link before unlinking so a collision or interrupted move cannot lose the file.
+      try {
+        await link(source.path, path.join(quarantine, filename));
+      } catch (error) {
+        if (errorCode(error) === "EEXIST" || errorCode(error) === "ENOENT") {
+          return false;
+        }
+        throw error;
+      }
+      await unlink(source.path);
+      return true;
     },
     remove: async (filename: string) => {
       try {

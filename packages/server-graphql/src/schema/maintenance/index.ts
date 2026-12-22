@@ -1,8 +1,10 @@
 import { GraphQLError } from "graphql";
 import { reconcileMissingFiles } from "../../lib/maintenance/missingFiles.js";
+import { quarantineOrphanedFiles } from "../../lib/maintenance/orphanedFiles.js";
 import { pruneUnusedTags } from "../../lib/maintenance/unusedTags.js";
 import { builder } from "../builder.js";
 import { reconcileMissingFilesInput } from "./missingFiles.js";
+import { quarantineOrphanedFilesInput } from "./orphanedFiles.js";
 import { deleteUnusedTagsInput } from "./unusedTags.js";
 
 const maintenanceInput = builder.inputType("MaintenanceInput", {
@@ -12,6 +14,7 @@ const maintenanceInput = builder.inputType("MaintenanceInput", {
     reconcileMissingFiles: t.field({
       type: reconcileMissingFilesInput,
     }),
+    quarantineOrphanedFiles: t.field({ type: quarantineOrphanedFilesInput }),
   }),
 });
 
@@ -29,6 +32,13 @@ builder.mutationField("maintenance", t => t.field({
     input: t.arg({ type: maintenanceInput, required: true }),
   },
   resolve: async (parent, { input }) => {
+    if (input.quarantineOrphanedFiles != null) {
+      if (input.deleteUnusedTags != null || input.reconcileMissingFiles != null) {
+        throw new GraphQLError("Exactly one maintenance operation is required");
+      }
+      const dryRun = input.quarantineOrphanedFiles.dryRun !== false;
+      return { dryRun, affected: await quarantineOrphanedFiles(dryRun) };
+    }
     if (input.reconcileMissingFiles != null) {
       if (input.deleteUnusedTags != null) {
         throw new GraphQLError("Exactly one maintenance operation is required");
