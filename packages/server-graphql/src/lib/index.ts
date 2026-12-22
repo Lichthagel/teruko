@@ -12,7 +12,6 @@ import {
 } from "server-db";
 import { imageStorage, ImageStorageError, isValidImageFilename } from "server-storage";
 import sharp from "sharp";
-import { missingFileTag } from "./maintenance/missingFileTag.js";
 
 const mimeTypeRegex = /^image\/(?:jpeg|gif|png|webp|avif)$/;
 
@@ -105,9 +104,6 @@ const insertIntoDB = async (imageMeta: ImageMeta, fileMeta: Metadata & { width: 
 const processImage = async (body: ReadableStream<Uint8Array>, basename: string, meta: ImageMeta) => {
   const filename = toFilename(basename);
   try {
-    if (meta.tags?.some(tag => tag.slug === missingFileTag)) {
-      throw new GraphQLError("missing_file is reserved for maintenance");
-    }
     if (!isValidImageFilename(filename)) {
       throw new GraphQLError("invalid image filename");
     }
