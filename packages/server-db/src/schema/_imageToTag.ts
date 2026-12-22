@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { bigint, pgTable, primaryKey } from "drizzle-orm/pg-core";
+import { bigint, index, pgTable, primaryKey } from "drizzle-orm/pg-core";
 import { dImage } from "./image.js";
 import { dTag } from "./tag.js";
 
@@ -20,6 +20,7 @@ export const d_ImageToTag = pgTable(
       }),
   },
   table => ([
+    index("_ImageToTag_tagId_idx").on(table.tagId),
     primaryKey({
       name: "_ImageToTag_pkey",
       columns: [table.imageId, table.tagId],
