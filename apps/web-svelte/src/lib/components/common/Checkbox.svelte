@@ -4,10 +4,10 @@
   let {
     checked = $bindable(),
     label,
-  } = $props<{
+  }: {
     checked: boolean | undefined;
     label: string;
-  }>();
+  } = $props();
 </script>
 
 <label class={styles.checkbox}>

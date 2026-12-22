@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "bun run --bun vite",
-    "build": "bun run --bun tsc && bun run --bun vite build",
+    "build": "tsrs --fast && bun run --bun vite build",
     "preview": "bun run --bun vite preview",
     "lint": "eslint .",
     "clean": "rm -rf dist"
@@ -17,10 +17,10 @@
     "@solidjs/element": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
-    "@typescript/native": "catalog:",
     "services": "workspace:*",
     "solid-js": "catalog:",
     "tsconfig": "workspace:*",
+    "tsrs": "catalog:",
     "vite": "catalog:",
     "vite-plugin-monkey": "catalog:"
   }

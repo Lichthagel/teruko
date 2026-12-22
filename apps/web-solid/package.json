@@ -15,7 +15,7 @@
     "build": "bun run --bun vite build",
     "start": "bun server.ts",
     "preview": "vite preview",
-    "check": "tsc --noEmit"
+    "check": "tsrs --fast --noEmit"
   },
   "dependencies": {
     "@solidjs/meta": "catalog:",
@@ -41,6 +41,7 @@
     "@solidjs/vite-plugin": "catalog:",
     "bun-types": "catalog:",
     "tsconfig": "workspace:*",
+    "tsrs": "catalog:",
     "vite": "catalog:"
   }
 }

@@ -10,8 +10,8 @@
     }
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
+    "build": "tsrs --fast",
+    "dev": "tsrs --fast --watch",
     "lint": "eslint .",
     "clean": "rm -rf dist"
   },
@@ -20,8 +20,8 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "bun-types": "catalog:",
-    "tsconfig": "workspace:^"
+    "tsconfig": "workspace:^",
+    "tsrs": "catalog:"
   }
 }

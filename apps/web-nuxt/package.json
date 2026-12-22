@@ -10,6 +10,7 @@
     "dev": "bun --bun nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "check": "nuxt prepare && tsrs --fast --noEmit --runExternalCode",
     "lint": "eslint .",
     "clean": "rm -rf .nuxt .output"
   },
@@ -33,7 +34,10 @@
   "devDependencies": {
     "@nuxt/devtools": "catalog:",
     "@types/node": "catalog:",
+    "@vue/content-mapper": "catalog:",
     "nuxt": "catalog:",
-    "tsconfig": "workspace:*"
+    "tsconfig": "workspace:*",
+    "tsrs": "catalog:",
+    "typescript": "catalog:"
   }
 }

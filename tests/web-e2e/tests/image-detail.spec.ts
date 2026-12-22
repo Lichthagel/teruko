@@ -68,6 +68,7 @@ test.describe("image detail", () => {
   for (const sort of ["NEWEST", "OLDEST", "RANDOM"] as const) {
     test(`navigates through the ${sort} gallery order`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Existing Nuxt production SPA gallery hydration issue");
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.route("**/img/*", route => route.fulfill({
         contentType: "image/svg+xml",
         body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"/>",
