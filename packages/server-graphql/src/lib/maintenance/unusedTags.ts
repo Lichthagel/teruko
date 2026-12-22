@@ -1,6 +1,5 @@
-import { and, asc, eq, gt, inArray, ne, notExists } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, notExists } from "drizzle-orm";
 import { d_ImageToTag, db, dTag } from "server-db";
-import { missingFileTag } from "./missingFileTag.js";
 
 const hasNoImageReferences = notExists(
   db.select({ tagId: d_ImageToTag.tagId })
@@ -38,7 +37,7 @@ export const pruneUnusedTags = async ({ dryRun, includeApproved, limit }: {
   const approval = includeApproved
     ? undefined
     : eq(dTag.approved, false);
-  const eligible = and(hasNoImageReferences, approval, ne(dTag.slug, missingFileTag));
+  const eligible = and(hasNoImageReferences, approval);
 
   if (dryRun) {
     const candidates = await db.select({ id: dTag.id })
