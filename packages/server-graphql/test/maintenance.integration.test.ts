@@ -1,6 +1,6 @@
 import { SQL } from "bun";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -57,6 +57,8 @@ describe.skipIf(!databaseUrl)("GraphQL maintenance", () => {
   });
 
   beforeEach(async () => {
+    await rm(imageFolder!, { recursive: true, force: true });
+    await mkdir(imageFolder!);
     const { db, d_ImageToTag, dImage, dTag, dTagCategory } = serverDb;
     await db.delete(d_ImageToTag);
     await db.delete(dImage);
@@ -208,5 +210,37 @@ describe.skipIf(!databaseUrl)("GraphQL maintenance", () => {
     expect(await reconcile()).toEqual({ dryRun: true, affected: 101 });
     expect(await reconcile(false)).toEqual({ dryRun: false, affected: 101 });
     expect(await preview()).toEqual([]);
+  });
+  test("previews and quarantines unreferenced image files through GraphQL", async () => {
+    const { db, dImage } = serverDb;
+    const root = imageFolder!;
+    const quarantine = path.join(root, ".teruko-quarantine");
+    await mkdir(quarantine);
+    await db.insert(dImage).values({ filename: "referenced.jpg", width: 1, height: 1 });
+    await Bun.write(path.join(root, "referenced.jpg"), "referenced");
+    await Bun.write(path.join(root, "orphan.jpg"), "orphan");
+    await Bun.write(path.join(root, "collision.jpg"), "new file");
+    await Bun.write(path.join(quarantine, "collision.jpg"), "previous file");
+    await Bun.write(path.join(root, "notes.txt"), "notes");
+    await symlink("referenced.jpg", path.join(root, "alias.jpg"));
+
+    const list = async () => (await request("{ maintenance { orphanedFiles } }")).maintenance.orphanedFiles;
+    const move = async (quarantineOrphanedFiles: { dryRun?: boolean }) => (await request(`
+      mutation Quarantine($input: MaintenanceInput!) {
+        maintenance(input: $input) { dryRun affected }
+      }
+    `, {
+      input: { quarantineOrphanedFiles },
+    })).maintenance;
+
+    expect(await list()).toEqual(["collision.jpg", "orphan.jpg"]);
+    expect(await move({})).toEqual({ dryRun: true, affected: 2 });
+    expect(await Bun.file(path.join(root, "orphan.jpg")).exists()).toBe(true);
+    expect(await move({ dryRun: false })).toEqual({ dryRun: false, affected: 1 });
+    expect(await Bun.file(path.join(root, "orphan.jpg")).exists()).toBe(false);
+    expect(await Bun.file(path.join(quarantine, "orphan.jpg")).text()).toBe("orphan");
+    expect(await Bun.file(path.join(quarantine, "collision.jpg")).text()).toBe("previous file");
+    expect(await Bun.file(path.join(root, "referenced.jpg")).text()).toBe("referenced");
+    expect(await list()).toEqual(["collision.jpg"]);
   });
 });
