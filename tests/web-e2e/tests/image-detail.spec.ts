@@ -325,7 +325,7 @@ test.describe("image detail", () => {
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
-    // Intercept the gallery request too, so no browser can reuse an already loaded image.
+    // Hold the original even if detail navigation preloads it.
     await page.route("**/img/*", async (route) => {
       if (new URL(route.request().url()).pathname === await selectedImage) {
         await pending;
@@ -339,7 +339,8 @@ test.describe("image detail", () => {
       await page.goto("/", { waitUntil: "domcontentloaded" });
       const cards = page.locator("[data-gallery] [data-index] a:has(img)");
       const target = await cards.nth(1).getAttribute("href");
-      selectImage(await cards.nth(1).locator("img").getAttribute("src"));
+      const thumbnail = await cards.nth(1).locator("img").getAttribute("src");
+      selectImage(thumbnail!.replace(/^\/thumb\//, "/img/"));
       await cards.first().click();
       const viewer = page.locator("[data-image-id][aria-busy]");
       await expect(viewer.locator("img")).toBeVisible();
@@ -540,7 +541,7 @@ test.describe("image detail", () => {
   test("filters the gallery from a tag chip", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
     await page.goto("/");
-    const unfilteredCards = page.locator("[data-index]:has(a img[src^='/img/'])");
+    const unfilteredCards = page.locator("[data-index]:has(a img[src^='/thumb/'])");
     await expect(unfilteredCards.first()).toBeVisible();
     await expect.poll(() => unfilteredCards.evaluateAll((cards, tag) => cards.some(card =>
       !Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag),
@@ -552,7 +553,7 @@ test.describe("image detail", () => {
     });
 
     await expect(page).toHaveURL(/\/$/);
-    const filteredCards = page.locator("[data-index]:has(a img[src^='/img/'])");
+    const filteredCards = page.locator("[data-index]:has(a img[src^='/thumb/'])");
     await expect(filteredCards.first()).toBeVisible();
     await expect.poll(() => filteredCards.evaluateAll((cards, tag) => cards.length > 0 && cards.every(card =>
       Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag),

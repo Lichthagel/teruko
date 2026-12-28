@@ -6,7 +6,7 @@ test.describe("gallery", () => {
 
     let pagesFetched = 0;
     let stalledRequests = 0;
-    await page.route(/\/img\/image-(\d+)\.jpg$/, async (route) => {
+    await page.route(/\/thumb\/image-(\d+)\.jpg$/, async (route) => {
       const id = Number(route.request().url().match(/image-(\d+)/)?.[1]);
       const height = id % 2
         ? 300
@@ -76,6 +76,7 @@ test.describe("gallery", () => {
     const gallery = page.locator("[data-gallery]");
     const cards = gallery.locator("[data-index]:has(a img)");
     await expect(cards.first()).toBeVisible();
+    await expect.poll(() => cards.first().locator("img").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(400);
     await expect.poll(async () => {
       const boxes = await cards.evaluateAll(elements => elements.slice(0, 2).map(element => element.getBoundingClientRect().toJSON()));
       return boxes.length === 2 && boxes[1]!.left >= boxes[0]!.right;
@@ -140,7 +141,7 @@ test.describe("gallery", () => {
 
   test("deduplicates image IDs repeated within one page", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
-    await page.route(/\/img\/image_(\d+)\.jpg$/, route => route.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"600\"/>" }));
+    await page.route(/\/thumb\/image_(\d+)\.jpg$/, route => route.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"600\"/>" }));
     await page.route(/\/graphql(?:\?|$)/, async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -197,6 +198,7 @@ test.describe("gallery", () => {
 
     await page.goto("/");
     const gallery = page.locator("[data-gallery]");
+    await expect.poll(() => gallery.locator("a img").first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(400);
     await expect.poll(async () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       return Number(await gallery.getAttribute("data-gallery-count"));
@@ -209,7 +211,7 @@ test.describe("gallery", () => {
 
     await expect(page.getByRole("link", { name: "てる子" })).toHaveAttribute("href", /^(?:\.\/|\/)$/);
 
-    const cards = page.locator("a:has(img[src^='/img/'])");
+    const cards = page.locator("a:has(img[src^='/thumb/'])");
     await expect(cards.first()).toBeVisible();
     expect(await cards.count()).toBeGreaterThan(5);
 
@@ -220,7 +222,7 @@ test.describe("gallery", () => {
     test.skip(testInfo.project.name.startsWith("web-nuxt-"), "Nuxt production SPA gallery hydration is currently unavailable");
     await page.goto("/");
 
-    const card = page.locator("a:has(img[src^='/img/'])").first();
+    const card = page.locator("a:has(img[src^='/thumb/'])").first();
     const href = await card.getAttribute("href");
     expect(href).toMatch(/^\/\d+$/);
 
@@ -235,7 +237,7 @@ test.describe("gallery", () => {
     test.skip(!testInfo.project.name.startsWith("web-solid-"), "Verifies Solid's gallery filter reactivity");
     await page.goto("/");
 
-    const cards = page.locator("[data-index]:has(a img[src^='/img/'])");
+    const cards = page.locator("[data-index]:has(a img[src^='/thumb/'])");
     const firstLink = cards.first().locator("a");
     await expect(firstLink).toBeVisible();
     const newest = await firstLink.getAttribute("href");

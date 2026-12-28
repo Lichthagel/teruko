@@ -9,6 +9,20 @@ test.describe("server endpoints", () => {
     expect((await response.body()).byteLength).toBeGreaterThan(0);
   });
 
+  test("serves and revalidates a WebP thumbnail", async ({ request }) => {
+    const url = `/thumb/${seededImage.filename}`;
+    const response = await request.get(url);
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/webp");
+    expect((await response.body()).toString("ascii", 8, 12)).toBe("WEBP");
+    const etag = response.headers().etag;
+    expect(etag).toBeTruthy();
+    expect((await request.get(url, {
+      headers: { "If-None-Match": etag! },
+    })).status()).toBe(304);
+  });
+
   test("serves converted image formats", async ({ request }) => {
     const original = await request.get(`/img/${seededImage.filename}`);
     for (const format of ["original", "avif", "webp"] as const) {
@@ -28,6 +42,7 @@ test.describe("server endpoints", () => {
 
   test("returns 404 for missing image files", async ({ request }) => {
     expect((await request.get("/img/does-not-exist.jpg")).status()).toBe(404);
+    expect((await request.get("/thumb/does-not-exist.jpg")).status()).toBe(404);
   });
 
   test("responds to GraphQL queries", async ({ request }) => {

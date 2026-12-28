@@ -22,7 +22,8 @@
       <img
         alt={image.title ?? image.filename}
         height={image.height}
-        src={`/img/${image.filename}`}
+        loading="lazy"
+        src={`/thumb/${encodeURIComponent(image.filename)}`}
         width={image.width}
       />
 
