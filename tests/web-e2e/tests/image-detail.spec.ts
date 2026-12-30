@@ -187,8 +187,7 @@ test.describe("image detail", () => {
     const firstPageResponse = page.waitForResponse(response =>
       isImagesResponse(response)
       && !getImagesVariables(response).after
-      && !getImagesVariables(response).before,
-    );
+      && !getImagesVariables(response).before);
     await page.goto("/");
     const firstPage = await (await firstPageResponse).json();
     const firstEdges = firstPage.data.images.edges;
@@ -543,8 +542,7 @@ test.describe("image detail", () => {
     const unfilteredCards = page.locator("[data-index]:has(a img[src^='/img/'])");
     await expect(unfilteredCards.first()).toBeVisible();
     await expect.poll(() => unfilteredCards.evaluateAll((cards, tag) => cards.some(card =>
-      !Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag),
-    ), seededImage.filterTag)).toBe(true);
+      !Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag)), seededImage.filterTag)).toBe(true);
 
     await page.goto(`/${seededImage.id}`);
     await page.getByRole("button", { name: seededImage.filterTag }).evaluate((button) => {
@@ -555,7 +553,6 @@ test.describe("image detail", () => {
     const filteredCards = page.locator("[data-index]:has(a img[src^='/img/'])");
     await expect(filteredCards.first()).toBeVisible();
     await expect.poll(() => filteredCards.evaluateAll((cards, tag) => cards.length > 0 && cards.every(card =>
-      Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag),
-    ), seededImage.filterTag)).toBe(true);
+      Array.from(card.querySelectorAll("button")).some(button => button.textContent?.trim() === tag)), seededImage.filterTag)).toBe(true);
   });
 });

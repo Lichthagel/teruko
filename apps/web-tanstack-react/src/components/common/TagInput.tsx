@@ -77,8 +77,7 @@ const TagInput: FunctionComponent<{
           } else {
             return 0;
           }
-        },
-        );
+        });
 
         break;
       }
@@ -91,8 +90,7 @@ const TagInput: FunctionComponent<{
           } else {
             return 0;
           }
-        },
-        );
+        });
 
         break;
       }
