@@ -8,9 +8,7 @@ export default defineConfig({
     solid(),
     monkey({
       entry: "src/main.ts",
-      build: {
-        fileName: "teruko.user.js",
-      },
+      scriptFile: "teruko.user.js",
       userscript: {
         name: "Teruko Userscript",
         namespace: "Lichthagel",
