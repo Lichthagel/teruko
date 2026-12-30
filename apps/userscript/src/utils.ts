@@ -1,3 +1,4 @@
+import type { GmResponseEvent, GmXmlhttpRequestOption } from "$";
 import { GM_xmlhttpRequest } from "$";
 
 export const applyToAllConstantlyDebounced = (
@@ -25,8 +26,8 @@ export const applyToAllConstantlyDebounced = (
   apply();
 };
 
-export const GMfetch = (url: string, options: Omit<GmXmlhttpRequestOption<"text", any>, "url" | "onload" | "onerror ">) => {
-  return new Promise<GmResponseEvent<"text", any>>((resolve, reject) => {
+export const GMfetch = (url: string, options: Omit<GmXmlhttpRequestOption<"text", unknown>, "url" | "onload" | "onerror">) => {
+  return new Promise<GmResponseEvent<"text", unknown>>((resolve, reject) => {
     GM_xmlhttpRequest({
       url,
       method: "GET",
