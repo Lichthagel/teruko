@@ -22,7 +22,8 @@ const setTag = (slug: string) => {
       <div :class="styles['image-container']">
         <img
           :height="props.image.height"
-          :src="`/img/${props.image.filename}`"
+          loading="lazy"
+          :src="`/thumb/${encodeURIComponent(props.image.filename)}`"
           :width="props.image.width"
         >
 

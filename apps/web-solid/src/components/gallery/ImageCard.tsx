@@ -16,7 +16,8 @@ export const ImageCard: Component<{ image: ImageExt; onOpen: (event: MouseEvent)
           <img
             alt={props.image.title ?? props.image.filename}
             height={props.image.height}
-            src={`/img/${props.image.filename}`}
+            loading="lazy"
+            src={`/thumb/${encodeURIComponent(props.image.filename)}`}
             width={props.image.width}
           />
 

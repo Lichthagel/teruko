@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./thumbnail": {
+      "types": "./dist/thumbnail.d.ts",
+      "default": "./dist/thumbnail.js"
     }
   },
   "scripts": {
@@ -16,7 +20,10 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "server-env": "workspace:^"
+    "lru-cache": "catalog:",
+    "p-limit": "catalog:",
+    "server-env": "workspace:^",
+    "sharp": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

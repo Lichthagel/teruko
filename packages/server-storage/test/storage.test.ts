@@ -1,8 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
+import { Buffer } from "node:buffer";
 import { mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createImageStorage } from "../src/index.js";
+import sharp from "sharp";
+import { createImageStorage, imageStorage } from "../src/index.js";
+import { getThumbnail } from "../src/thumbnail.js";
 
 const withStorage = async (run: (storage: ReturnType<typeof createImageStorage>, root: string) => Promise<void>) => {
   const root = await mkdtemp(path.join(tmpdir(), "teruko-storage-"));
@@ -60,4 +63,48 @@ test("publishes concurrent writes without overwriting the winner", () => withSto
   await storage.remove("same.avif");
   await storage.remove("same.avif");
   expect(await storage.exists("same.avif")).toBe(false);
+}));
+
+test("serves thumbnails for originals taller than the WebP limit", () => withStorage(async (storage) => {
+  const filename = "tall.avif";
+  await storage.write(filename, stagedPath => sharp({
+    create: {
+      width: 64,
+      height: 16_384,
+      channels: 3,
+      background: "white",
+    },
+  }).avif().toFile(stagedPath));
+
+  const open = spyOn(imageStorage, "open").mockImplementation(storage.open);
+  try {
+    const response = await getThumbnail(filename, new Request(`http://localhost/thumb/${filename}`));
+    expect(response.status).toBe(200);
+    const metadata = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+    expect(metadata).toMatchObject({ format: "webp", width: 64, height: 16_383 });
+  } finally {
+    open.mockRestore();
+  }
+}));
+
+test("applies EXIF orientation before resizing thumbnails", () => withStorage(async (storage) => {
+  const filename = "rotated.jpg";
+  await storage.write(filename, stagedPath => sharp({
+    create: {
+      width: 600,
+      height: 400,
+      channels: 3,
+      background: "white",
+    },
+  }).jpeg().withMetadata({ orientation: 6 }).toFile(stagedPath));
+
+  const open = spyOn(imageStorage, "open").mockImplementation(storage.open);
+  try {
+    const response = await getThumbnail(filename, new Request(`http://localhost/thumb/${filename}`));
+    expect(response.status).toBe(200);
+    const metadata = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+    expect(metadata).toMatchObject({ format: "webp", width: 400, height: 600 });
+  } finally {
+    open.mockRestore();
+  }
 }));

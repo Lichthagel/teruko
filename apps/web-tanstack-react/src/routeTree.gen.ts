@@ -16,6 +16,7 @@ import { Route as IdAvifRouteImport } from './routes/$id/avif'
 import { Route as IdOriginalRouteImport } from './routes/$id/original'
 import { Route as IdWebpRouteImport } from './routes/$id/webp'
 import { Route as ImgFilenameRouteImport } from './routes/img/$filename'
+import { Route as ThumbFilenameRouteImport } from './routes/thumb/$filename'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const ImgFilenameRoute = ImgFilenameRouteImport.update({
   path: '/img/$filename',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ThumbFilenameRoute = ThumbFilenameRouteImport.update({
+  id: '/thumb/$filename',
+  path: '/thumb/$filename',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/$id/original': typeof IdOriginalRoute
   '/$id/webp': typeof IdWebpRoute
   '/img/$filename': typeof ImgFilenameRoute
+  '/thumb/$filename': typeof ThumbFilenameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/$id/original': typeof IdOriginalRoute
   '/$id/webp': typeof IdWebpRoute
   '/img/$filename': typeof ImgFilenameRoute
+  '/thumb/$filename': typeof ThumbFilenameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/$id/original': typeof IdOriginalRoute
   '/$id/webp': typeof IdWebpRoute
   '/img/$filename': typeof ImgFilenameRoute
+  '/thumb/$filename': typeof ThumbFilenameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/$id/original'
     | '/$id/webp'
     | '/img/$filename'
+    | '/thumb/$filename'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/$id/original'
     | '/$id/webp'
     | '/img/$filename'
+    | '/thumb/$filename'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/$id/original'
     | '/$id/webp'
     | '/img/$filename'
+    | '/thumb/$filename'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   IdRoute: typeof IdRouteWithChildren
   GraphqlRoute: typeof GraphqlRoute
   ImgFilenameRoute: typeof ImgFilenameRoute
+  ThumbFilenameRoute: typeof ThumbFilenameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -169,6 +182,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImgFilenameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/thumb/$filename': {
+      id: '/thumb/$filename'
+      path: '/thumb/$filename'
+      fullPath: '/thumb/$filename'
+      preLoaderRoute: typeof ThumbFilenameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -191,6 +211,7 @@ const rootRouteChildren: RootRouteChildren = {
   IdRoute: IdRouteWithChildren,
   GraphqlRoute: GraphqlRoute,
   ImgFilenameRoute: ImgFilenameRoute,
+  ThumbFilenameRoute: ThumbFilenameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
