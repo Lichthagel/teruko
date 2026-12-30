@@ -63,8 +63,8 @@
     });
   });
 
-  const attachGallery: Attachment = node => untrack(() => observeGallery(node, value => geometry = value));
-  const attachMeasurement: Attachment = (node) => {
+  const attachGallery: Attachment<HTMLDivElement> = node => untrack(() => observeGallery(node, value => geometry = value));
+  const attachMeasurement: Attachment<HTMLDivElement> = (node) => {
     untrack(() => get(virtualizer).measureElement(node));
     return () => get(virtualizer).measureElement(null);
   };
