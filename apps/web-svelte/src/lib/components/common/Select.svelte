@@ -12,7 +12,7 @@
 
 <div class={styles.select}>
   {#if icon}
-    {@const Icon = icon}
+    {const Icon = $derived(icon);}
     <Icon class={styles.icon} />
   {/if}
 

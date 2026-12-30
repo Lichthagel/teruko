@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ImageSort } from "models";
-  import type { Action } from "svelte/action";
+  import type { Attachment } from "svelte/attachments";
   import { afterNavigate, disableScrollHandling } from "$app/navigation";
   import { createWindowVirtualizer } from "@tanstack/svelte-virtual";
   import styles from "client-css/m/gallery.module.css";
@@ -63,14 +63,10 @@
     });
   });
 
-  const galleryAction: Action = node => ({
-    destroy: observeGallery(node, value => geometry = value),
-  });
-  const measureAction: Action = (node) => {
-    get(virtualizer).measureElement(node);
-    return {
-      destroy: () => get(virtualizer).measureElement(null),
-    };
+  const attachGallery: Attachment = node => untrack(() => observeGallery(node, value => geometry = value));
+  const attachMeasurement: Attachment = (node) => {
+    untrack(() => get(virtualizer).measureElement(node));
+    return () => get(virtualizer).measureElement(null);
   };
 
   const restoreIndex = $derived(result.anchor
@@ -92,7 +88,7 @@
 </script>
 
 {#if result.images}
-  <div class={styles.gallery} style:height="{$virtualizer.getTotalSize()}px" use:galleryAction data-gallery data-gallery-count={result.images.length}>
+  <div class={styles.gallery} style:height="{$virtualizer.getTotalSize()}px" {@attach attachGallery} data-gallery data-gallery-count={result.images.length}>
     {#each $virtualizer.getVirtualItems() as item (item.key)}
       <div
         class={styles["virtual-item"]}
@@ -101,7 +97,7 @@
         style:width="calc({100 / geometry.columns}% - {geometry.gap * (geometry.columns - 1) / geometry.columns}px)"
         style:left="calc({item.lane * 100 / geometry.columns}% + {item.lane * geometry.gap / geometry.columns}px)"
         style:transform="translateY({item.start - geometry.scrollMargin}px)"
-        use:measureAction
+        {@attach attachMeasurement}
       >
         <ImageCard image={result.images[item.index]!} onOpen={event => result.saveScroll(captureGalleryAnchor(event))} />
       </div>

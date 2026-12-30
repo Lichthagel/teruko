@@ -84,7 +84,7 @@
 
 <div class={styles["search-container"]}>
   {#if icon}
-    {@const Icon = icon}
+    {const Icon = $derived(icon);}
     <Icon />
   {/if}
 

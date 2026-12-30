@@ -9,7 +9,7 @@
 
 <button class={[styles.button, className]} type="button" {...restProps}>
   {#if icon}
-    {@const Icon = icon}
+    {const Icon = $derived(icon);}
     <Icon />
   {/if}
 
